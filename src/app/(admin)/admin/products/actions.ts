@@ -24,7 +24,7 @@ const productSchema = z.object({
   newCategoryVariant: z.enum(["editorial", "commerce"]),
   basePriceNaira: z.coerce.number().int().min(0).optional().or(z.literal("")),
   quoteOnly: z.boolean(),
-  layout: z.enum(["simple", "options-panel", "wizard"]),
+  layout: z.enum(["simple", "options-panel", "wizard", "illustration"]),
   badge: z.enum(["custom"]).optional().or(z.literal("")),
   availability: z.enum(["AVAILABLE", "UNAVAILABLE"]),
   availableQuantity: z.coerce.number().int().min(0).max(1_000_000),

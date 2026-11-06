@@ -343,7 +343,33 @@ export type SiteDetails = typeof defaultSiteDetails;
 
 export const defaultProductPageText = { title: "Product page text", relatedHeading: "You may also like", relatedLayout: "commerce" };
 
+export const defaultDigitalIllustrationText = {
+  title: "Digital illustration",
+  heading: "Digital Illustration",
+  intro: "Elevate your story with our bespoke illustrations. Each stroke captures the essence of your narrative, turning moments into visual poetry",
+  chooseHeading: "Select Digital Illustration type",
+  chooseIntro: "After choosing your preferred Illustration Type, you'll be guided to share details about your design vision, purpose, and any reference images. Let's bring your story to life with our bespoke illustrations!",
+  tourOneTitle: "1. Explore Samples",
+  tourOneText: "Swipe left or right to explore different images for each Illustration Type. Find the style that resonates with your vision.",
+  tourTwoTitle: "2. Press Next to Continue",
+  tourTwoText: "Once you've found your preferred Illustration Type, tap \"Next\" to proceed to the next step. We're excited to create something unique for you!",
+  customizeHeading: "Customize Illustration",
+  stepOne: "Select Your Illustration Type",
+  stepTwo: "Define Your design",
+  stepThree: "Customize your Illustration",
+  confirmText: "Confirmation: Please review your selections below. If everything looks good, proceed to add the item to your cart. If you need to make any changes, click on the step. Keep in mind that this is your final selection before adding to cart.",
+  examplesLink: "Check out our examples for guidance on the kind of images we'd love you to share.",
+  examplesTitle: "Examples",
+  examplesText: "Swipe right to see examples of images we would require when uploading references for your custom illustration.",
+  exampleOne: `${MEDIA_BASE}/makartistry/site-content/6kYZqLQorMXLjQtiKZ7xSmc3b9QmpxeFMD4PT4NF.png`,
+  exampleTwo: `${MEDIA_BASE}/makartistry/products/illustration-example-crisp.webp`,
+  exampleThree: `${MEDIA_BASE}/makartistry/site-content/01JYDWN00NG7C5HBJ6H7JR3QE3.webp`,
+  cancelTitle: "Cancel Customization?",
+  cancelText: "If you navigate away, your choices will be cancelled and you'll need to begin the process again. Stay with us to keep your selections.",
+};
+
 export const pageDefaults: Record<string, Record<string, unknown>> = {
+  "digital-illustration": defaultDigitalIllustrationText,
   "product-page": defaultProductPageText,
   "our-story": defaultOurStory,
   ...defaultLegal,

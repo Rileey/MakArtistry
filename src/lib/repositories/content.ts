@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { databaseConfigured, prisma } from "@/lib/db";
-import { defaultBlogText, defaultClientLogos, defaultContactText, defaultDigitalCards, defaultFaqText, defaultFaqs, defaultHomeText, defaultInspiredText, defaultLegal, defaultOurStory, defaultPortfolio, defaultProductPageText, defaultShopText, defaultSiteDetails, defaultTeam, defaultTestimonials, defaultValues, type ClientLogo, type DigitalCard, type FaqItem, type LegalContent, type OurStoryContent, type PortfolioEntry, type SiteDetails, type TeamMember, type TestimonialItem, type ValueItem } from "@/lib/data/content-defaults";
+import { defaultBlogText, defaultClientLogos, defaultContactText, defaultDigitalCards, defaultFaqText, defaultFaqs, defaultHomeText, defaultInspiredText, defaultLegal, defaultOurStory, defaultPortfolio, defaultDigitalIllustrationText, defaultProductPageText, defaultShopText, defaultSiteDetails, defaultTeam, defaultTestimonials, defaultValues, type ClientLogo, type DigitalCard, type FaqItem, type LegalContent, type OurStoryContent, type PortfolioEntry, type SiteDetails, type TeamMember, type TestimonialItem, type ValueItem } from "@/lib/data/content-defaults";
 
 
 // A collection with any rows belongs to the database, so hiding every item really hides them.
@@ -39,6 +39,7 @@ export const getDigitalCards = () => loadCollection<DigitalCard>("digital-card",
 export const getValues = () => loadCollection<ValueItem>("value", defaultValues);
 export const getClientLogos = async () => (await loadCollection<ClientLogo>("client-logo", defaultClientLogos)).map((logo) => ({ ...logo, className: logo.className || "h-12 md:h-14" }));
 export const getProductPageText = () => loadPage("product-page", defaultProductPageText);
+export const getDigitalIllustrationText = () => loadPage("digital-illustration", defaultDigitalIllustrationText);
 export const getHomeText = () => loadPage("home", defaultHomeText);
 export const getShopText = () => loadPage("shop", defaultShopText);
 export const getInspiredText = () => loadPage("get-inspired", defaultInspiredText);

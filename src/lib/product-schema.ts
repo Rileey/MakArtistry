@@ -13,11 +13,12 @@ const optionSchema = z.object({
   priceDelta: z.number().int().min(0).optional(),
   color: z.string().trim().max(30).optional(),
   image: z.string().trim().max(500).optional(),
+  gallery: z.array(z.string().trim().min(1).max(500)).max(8).optional(),
 });
 
 const productFieldSchema = z.object({
   id: z.string().trim().regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/).max(80),
-  type: z.enum(["select", "segmented", "swatches", "quantity", "toggle", "text", "textarea", "upload", "multiSelectImages", "modalFlow"]),
+  type: z.enum(["select", "segmented", "swatches", "quantity", "toggle", "text", "textarea", "upload", "multiSelectImages", "imageChoice", "modalFlow"]),
   label: z.string().trim().min(1).max(150),
   placeholder: z.string().trim().max(250).optional(),
   options: z.array(optionSchema).optional(),

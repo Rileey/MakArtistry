@@ -87,7 +87,7 @@ export function validateConfiguration(
     if (!rulesMatch(field.visibleWhen, config)) continue;
     const value = config[field.id];
 
-    if (field.required && (value === undefined || value === "" || value === null)) {
+    if (field.required && (value === undefined || value === "" || value === null || (field.type === "toggle" && value !== true))) {
       issues.push({ fieldId: field.id, message: `Please select ${field.label.toLowerCase()}` });
       continue;
     }
@@ -108,7 +108,7 @@ export function validateConfiguration(
         issues.push({ fieldId: field.id, message: `Maximum quantity is ${field.max}` });
     }
     if (
-      (field.type === "select" || field.type === "segmented" || field.type === "swatches") &&
+      (field.type === "select" || field.type === "segmented" || field.type === "swatches" || field.type === "imageChoice") &&
       value !== undefined &&
       value !== "" &&
       field.options &&

@@ -10,6 +10,7 @@ type ProductFieldType =
   | "textarea"
   | "upload"
   | "multiSelectImages"
+  | "imageChoice"
   | "modalFlow";
 
 export interface VisibilityRule {
@@ -32,6 +33,7 @@ interface FieldOption {
   priceDelta?: number;
   color?: string;
   image?: string;
+  gallery?: string[];
 }
 
 export interface ProductField {
@@ -59,7 +61,7 @@ export interface Product {
   description: string;
   price: number | null; // null = quote only
   images: string[];
-  layout: "simple" | "options-panel" | "wizard";
+  layout: "simple" | "options-panel" | "wizard" | "illustration";
   fields: ProductField[];
   pricingRules: PricingRule[];
   details: { label: string; value: string }[];

@@ -3,6 +3,44 @@ import type { Product, ShopCategory, } from "../types";
 
 const IMG = "/images";
 
+const illustrationSample = (name: string) => `${MEDIA_BASE}/makartistry/products/illustration-${name}.webp`;
+
+function illustrationProduct(slug: string, title: string, subtitle: string, description: string, prices: [number, number], images: string[], single: string[], couple: string[]): Product {
+  return {
+    slug,
+    title,
+    category: "Digital Design",
+    categorySlug: "digital-design",
+    subtitle,
+    description,
+    price: prices[0],
+    images,
+    layout: "illustration",
+    fields: [
+      { id: "quantity", type: "quantity", label: "How many standalone illustrations do you want?", min: 1, max: 10 },
+      { id: "people", type: "imageChoice", label: "How many people will be in your illustration(s)?", required: true, options: [
+        { value: "single", label: "Single Person", gallery: single },
+        { value: "couple", label: "Couple", priceDelta: prices[1] - prices[0], gallery: couple },
+      ] },
+      { id: "purpose", type: "textarea", label: "What's the purpose or nature of your design?", placeholder: "Create a joyful illustration to announce our engagement", required: true },
+      { id: "references", type: "upload", label: "Upload reference images for your illustration." },
+      { id: "color", type: "text", label: "Preferred Color (Optional):" },
+      { id: "notes", type: "textarea", label: "Any additional details you'd like us to know?" },
+      { id: "terms", type: "toggle", label: "Terms of Service", required: true },
+    ],
+    pricingRules: [],
+    details: [],
+    shippingNote: "Delivered digitally by email once you approve the final artwork.",
+    related: [],
+  };
+}
+
+export const illustrationProducts: Product[] = [
+  illustrationProduct("baki-sketch", "The Baki Sketch", "Embrace classic elegance with our Baki Sketch. Perfect for those who appreciate the simplicity of timeless portraits.", "Embrace timeless elegance with our Baki Sketch – a classic black and white masterpiece", [20000, 38000], [illustrationSample("baki-couple"), illustrationSample("baki-portrait")], [illustrationSample("baki-portrait")], [illustrationSample("baki-couple")]),
+  illustrationProduct("dvien-illustration", "D'vien Illustration", "Add intricate details to your story with D'vien Illustration, a full-colored masterpiece that adds depth and texture.", "Add intricate details to your story with D'vien Illustration, a full-colored masterpiece that adds depth and texture to your story.", [70000, 150000], [illustrationSample("dvien-couple"), illustrationSample("dvien-classic"), illustrationSample("dvien-single")], [illustrationSample("dvien-single")], [illustrationSample("dvien-couple"), illustrationSample("dvien-classic")]),
+  illustrationProduct("flato-illustration", "Flato Illustration", "Enjoy a modern touch with Flato Illustration, featuring vibrant, flat colors for a clean, simple and stylish design.", "Enjoy a modern touch with Flato Illustration, featuring vibrant, flat colors for a clean, simple and stylish design.", [70000, 150000], [illustrationSample("flato-portrait"), illustrationSample("flato-pair")], [illustrationSample("flato-portrait")], [illustrationSample("flato-pair")]),
+];
+
 export const products: Product[] = [
   {
     slug: "gift-box",
@@ -439,6 +477,7 @@ export const products: Product[] = [
     shippingNote: "Ships nationwide within 2 – 4 working days.",
     related: ["astronaut-book", "silhouette-book", "korra-book", "gift-box"],
   },
+  ...illustrationProducts,
 ];
 
 export const shopCategories: ShopCategory[] = [
@@ -470,7 +509,7 @@ export const digitalDesignCards = [
     title: "Illustrations",
     description: "Elevate your story with our bespoke illustrations.",
     image: `${MEDIA_BASE}/makartistry/blog/01JYDWN00NG7C5HBJ6H7JR3QE3.webp`,
-    href: "/shop/custom-illustration",
+    href: "/shop/digital-illustration",
   },
   {
     title: "Branded Logo",

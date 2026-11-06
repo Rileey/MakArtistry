@@ -13,6 +13,7 @@ type BuilderOption = {
   label: string;
   priceDelta?: number;
   color?: string;
+  gallery?: string[];
 };
 type BuilderField = {
   id: string;
@@ -345,6 +346,7 @@ export function ProductForm({
               <option value="simple">General</option>
               <option value="options-panel">Game Set</option>
               <option value="wizard">Digital Product</option>
+              <option value="illustration">Digital Illustration</option>
             </select>
           </label>
           <label className={adminLabelClass}>
@@ -595,7 +597,7 @@ export function ProductForm({
             const optionText = (field.options ?? [])
               .map(
                 (option) =>
-                  `${option.value} | ${option.label} | ${(option.priceDelta ?? 0) / 100} | ${option.color ?? ""}`,
+                  `${option.value} | ${option.label} | ${(option.priceDelta ?? 0) / 100} | ${option.color ?? ""} | ${(option.gallery ?? []).join(" ")}`,
               )
               .join("\n");
             return (
@@ -624,7 +626,7 @@ export function ProductForm({
                       onChange={(event) => updateField(index, { type: event.target.value })}
                       className={`mt-1.5 ${adminInputClass}`}
                     >
-                      {["select", "segmented", "swatches", "quantity", "toggle", "text", "textarea", "upload", "multiSelectImages", "modalFlow"].map((type) => (
+                      {["select", "segmented", "swatches", "quantity", "toggle", "text", "textarea", "upload", "multiSelectImages", "imageChoice", "modalFlow"].map((type) => (
                         <option key={type}>{type}</option>
                       ))}
                     </select>
@@ -667,7 +669,7 @@ export function ProductForm({
                 <label className={`mt-3 ${adminLabelClass}`}>
                   Options
                   <span className="font-normal text-ink-soft">
-                    {" "}(one “value | label | price ₦ | CSS colour” per line)
+                    {" "}(one “value | label | price ₦ | CSS colour | image links separated by spaces” per line)
                   </span>
                   <textarea
                     defaultValue={optionText}
@@ -678,7 +680,7 @@ export function ProductForm({
                           .map((line) => line.trim())
                           .filter(Boolean)
                           .map((line) => {
-                            const [value, label, price, color] = line
+                            const [value, label, price, color, gallery] = line
                               .split("|")
                               .map((part) => part.trim());
                             return {
@@ -686,6 +688,7 @@ export function ProductForm({
                               label,
                               priceDelta: price ? Math.round(Number(price) * 100) : undefined,
                               color: color || undefined,
+                              gallery: gallery ? gallery.split(/\s+/) : undefined,
                             };
                           }),
                       })

@@ -150,6 +150,14 @@ const PAGE_FIELDS: Record<string, ContentField[]> = {
   faq: [text("heading", "Heading"), area("intro", "Intro")],
   blog: [text("listHeading", "Heading above the posts")],
   contact: [area("intro", "Text above the form"), text("ctaTitle", "Call to action heading"), text("ctaLineOne", "Call to action, first line"), text("ctaLineTwo", "Call to action, second line"), text("ctaButton", "Call to action button")],
+  "digital-illustration": [
+    text("heading", "Page heading"), area("intro", "Page intro"), text("chooseHeading", "Heading above the types"), area("chooseIntro", "Text above the types"),
+    text("tourOneTitle", "First hint heading"), area("tourOneText", "First hint text"), text("tourTwoTitle", "Second hint heading"), area("tourTwoText", "Second hint text"),
+    text("customizeHeading", "Customize heading"), text("stepOne", "Step 1 name"), text("stepTwo", "Step 2 name"), text("stepThree", "Step 3 name"), area("confirmText", "Review step text"),
+    text("examplesLink", "Examples link"), text("examplesTitle", "Examples heading"), area("examplesText", "Examples text"),
+    { name: "exampleOne", label: "First example image", type: "image", required: true }, { name: "exampleTwo", label: "Second example image", type: "image", required: true }, { name: "exampleThree", label: "Third example image", type: "image", required: true },
+    text("cancelTitle", "Cancel popup heading"), area("cancelText", "Cancel popup text"),
+  ],
   "product-page": [
     text("relatedHeading", "\"You may also like\" heading"),
     { name: "relatedLayout", label: "\"You may also like\" layout", type: "select", required: true, options: ["commerce", "editorial"], hint: "Commerce shows Add to Cart on each card. Editorial shows a cleaner image card." },
@@ -162,7 +170,7 @@ const PAGE_FIELDS: Record<string, ContentField[]> = {
   ],
 };
 
-export const PAGE_KEYS = ["product-page", "home", "shop", "get-inspired", "faq", "blog", "contact", "site-details", "our-story", "privacy-policy", "shipping-policy", "terms-of-service"] as const;
+export const PAGE_KEYS = ["product-page", "digital-illustration", "home", "shop", "get-inspired", "faq", "blog", "contact", "site-details", "our-story", "privacy-policy", "shipping-policy", "terms-of-service"] as const;
 
 export const getCollection = (key: string) => CONTENT_COLLECTIONS.find((collection) => collection.key === key);
 

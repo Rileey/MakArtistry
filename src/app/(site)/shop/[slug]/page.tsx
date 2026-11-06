@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { products, formatNaira } from "@/lib/data/products";
 import { getPublishedProduct } from "@/lib/repositories/products";
+import { getDigitalIllustrationText } from "@/lib/repositories/content";
 import { getProductReviews } from "@/lib/repositories/reviews";
+import { IllustrationCustomizer } from "@/components/illustration/IllustrationCustomizer";
 import { Gallery } from "@/components/product/Gallery";
 import { Configurator } from "@/components/product/Configurator";
 import { ServiceWizard } from "@/components/product/ServiceWizard";
@@ -33,6 +35,24 @@ export default async function ProductPage({
   const { slug } = await params;
   const product = await getPublishedProduct(slug);
   if (!product) notFound();
+
+  if (product.layout === "illustration") {
+    const text = await getDigitalIllustrationText();
+    return (
+      <div className="relative">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px] bg-[url('/images/bg-product.svg')] bg-top bg-no-repeat opacity-60" />
+        <div className="mx-auto max-w-[1240px] px-5 py-10 md:px-8 lg:px-12">
+          <Breadcrumb items={[{ label: "Shop", href: "/shop" }, { label: text.heading, href: "/shop/digital-illustration" }, { label: product.title }]} />
+          <header className="mt-6 max-w-xl">
+            <h1 className="font-display text-4xl font-medium">{product.title}</h1>
+            <p className="mt-3 text-sm leading-relaxed text-ink-soft">{product.description}</p>
+          </header>
+          <IllustrationCustomizer product={product} text={text} />
+        </div>
+      </div>
+    );
+  }
+
   const reviews = await getProductReviews(slug);
 
   const isWizard = product.layout === "wizard";

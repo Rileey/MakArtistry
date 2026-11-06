@@ -10,7 +10,7 @@ import { formatNaira } from "@/lib/data/products";
 function summarize(customization: Record<string, unknown>): string {
   const parts: string[] = [];
   for (const [k, v] of Object.entries(customization)) {
-    if (k === "quantity" || v === false || v === "" || v == null) continue;
+    if (k === "quantity" || k === "terms" || k === "purpose" || k === "notes" || k === "color" || k.startsWith("references-") || v === false || v === "" || v == null) continue;
     if (v === true) parts.push(k.replace(/([A-Z])/g, " $1").toLowerCase());
     else if (Array.isArray(v)) parts.push(`${v.length} games`);
     else if (typeof v === "string") parts.push(v.replace(/-/g, " "));

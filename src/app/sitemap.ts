@@ -7,7 +7,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://makartistry.shop";
 const STATIC_ROUTES = [
   "",
   "/shop",
-  "/custom-order",
+ "/shop/digital-illustration",  "/custom-order",
   "/get-inspired",
   "/our-story",
   "/blog",

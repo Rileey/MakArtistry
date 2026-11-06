@@ -52,7 +52,7 @@ const SHOP_GROUP: NavGroup = {
       eyebrow: "BY COLLECTION",
       links: [
         { label: "Custom Order", href: "/custom-order" },
-        { label: "Illustrations", href: "/shop#digital-design" },
+        { label: "Illustrations", href: "/shop/digital-illustration" },
         { label: "Keepsakes", href: "/shop#journals" },
         { label: "Event Suites", href: "/shop#cards-and-prints" },
       ],
