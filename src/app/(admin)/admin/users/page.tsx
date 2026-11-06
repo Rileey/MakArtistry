@@ -1,6 +1,6 @@
 import { Users } from "lucide-react";
 import { AdminPageHeader, EmptyState, Panel, StatusPill, adminButtonClass, adminInputClass, adminLabelClass, adminPanelClass, adminSecondaryButtonClass } from "@/components/admin/AdminUI";
-import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { formatDate, formatDateTime, initials } from "@/lib/admin/format";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
 import { prisma } from "@/lib/db";
@@ -44,7 +44,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <div className="mt-3 flex flex-col gap-3 pl-12 xl:flex-row xl:items-center">
                     <p className="text-[13px] text-ink-soft xl:w-56 xl:shrink-0">Joined {formatDate(user.createdAt)}{user.emailVerified ? "" : " · Email unverified"}</p>
                     {canUpdate && (
-                      <form action={updateStaff} className="grid flex-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                      <AdminForm action={updateStaff} className="grid flex-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
                         <input type="hidden" name="userId" value={user.id} />
                         <select name="roleId" aria-label={`Role for ${user.name ?? user.email}`} defaultValue={user.roles[0]?.roleId} className={adminInputClass}>
                           {assignableRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
@@ -54,7 +54,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                           <option value="SUSPENDED">Suspended</option>
                         </select>
                         <SubmitButton className={adminSecondaryButtonClass}>Save</SubmitButton>
-                      </form>
+                      </AdminForm>
                     )}
                   </div>
                 </li>
@@ -65,7 +65,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <aside className="space-y-6">
           {canInvite && (
             <Panel title="Invite staff">
-              <form action={inviteStaff} className="space-y-4">
+              <AdminForm action={inviteStaff} className="space-y-4">
                 <label className={adminLabelClass}>Email<input name="email" type="email" required className={`mt-1.5 ${adminInputClass}`} /></label>
                 <label className={adminLabelClass}>Role
                   <select name="roleId" required className={`mt-1.5 ${adminInputClass}`}>
@@ -73,7 +73,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   </select>
                 </label>
                 <SubmitButton className={adminButtonClass} pendingLabel="Creating…">Create invitation</SubmitButton>
-              </form>
+              </AdminForm>
             </Panel>
           )}
           <Panel title="Open invitations">

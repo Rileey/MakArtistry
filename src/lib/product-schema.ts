@@ -1,3 +1,4 @@
+import { FormError } from "@/lib/form-error";
 import { z } from "zod";
 
 const visibilityRuleSchema = z.object({
@@ -41,20 +42,20 @@ export function validateProductConfiguration(fieldsInput: unknown, rulesInput: u
   const fields = z.array(productFieldSchema).max(80).parse(fieldsInput);
   const pricingRules = z.array(pricingRuleSchema).max(100).parse(rulesInput);
   const ids = fields.map(({ id }) => id);
-  if (new Set(ids).size !== ids.length) throw new Error("Every product field ID must be unique.");
+  if (new Set(ids).size !== ids.length) throw new FormError("Every product field ID must be unique.");
   const knownIds = new Set(ids);
   for (const field of fields) {
-    if (field.min !== undefined && field.max !== undefined && field.min > field.max) throw new Error(`${field.label} has an impossible minimum/maximum.`);
-    for (const condition of field.visibleWhen ?? []) if (!knownIds.has(condition.fieldId)) throw new Error(`${field.label} references an unknown field.`);
-    if (field.options && new Set(field.options.map(({ value }) => value)).size !== field.options.length) throw new Error(`${field.label} contains duplicate option values.`);
+    if (field.min !== undefined && field.max !== undefined && field.min > field.max) throw new FormError(`${field.label} has an impossible minimum/maximum.`);
+    for (const condition of field.visibleWhen ?? []) if (!knownIds.has(condition.fieldId)) throw new FormError(`${field.label} references an unknown field.`);
+    if (field.options && new Set(field.options.map(({ value }) => value)).size !== field.options.length) throw new FormError(`${field.label} contains duplicate option values.`);
   }
-  for (const rule of pricingRules) for (const condition of rule.when) if (!knownIds.has(condition.fieldId)) throw new Error(`${rule.label} references an unknown field.`);
+  for (const rule of pricingRules) for (const condition of rule.when) if (!knownIds.has(condition.fieldId)) throw new FormError(`${rule.label} references an unknown field.`);
 
   const graph = new Map(fields.map((field) => [field.id, (field.visibleWhen ?? []).map(({ fieldId }) => fieldId)]));
   const visiting = new Set<string>();
   const visited = new Set<string>();
   function visit(id: string) {
-    if (visiting.has(id)) throw new Error("Product visibility rules contain a cycle.");
+    if (visiting.has(id)) throw new FormError("Product visibility rules contain a cycle.");
     if (visited.has(id)) return;
     visiting.add(id);
     for (const dependency of graph.get(id) ?? []) visit(dependency);

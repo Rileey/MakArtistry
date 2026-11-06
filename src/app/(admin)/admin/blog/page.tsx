@@ -1,7 +1,7 @@
 import { ChevronDown, Newspaper } from "lucide-react";
 import Link from "next/link";
 import { AdminPageHeader, DataTable, DataTableHead, EmptyState, Panel, StatusPill, adminButtonClass, adminInputClass, adminLabelClass, adminPanelClass, tableCellClass, tableRowClass, tableRowLinkClass } from "@/components/admin/AdminUI";
-import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { formatDate } from "@/lib/admin/format";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
 import { hardcodedBlogCards } from "@/lib/data/blog";
@@ -59,11 +59,11 @@ export default async function AdminBlogPage() {
               {categories.map((category) => <li key={category.id}>{category.name}</li>)}
             </ul>
             {hasPermission(principal, "blog.update") && (
-              <form action={saveBlogCategory} className="mt-4 space-y-3 border-t border-line pt-4">
+              <AdminForm action={saveBlogCategory} className="mt-4 space-y-3 border-t border-line pt-4">
                 <label className={adminLabelClass}>Name<input name="name" required className={`mt-1.5 ${adminInputClass}`} /></label>
                 <label className={adminLabelClass}>Slug<input name="slug" required className={`mt-1.5 ${adminInputClass}`} /></label>
                 <SubmitButton className={adminButtonClass} pendingLabel="Adding…">Add category</SubmitButton>
-              </form>
+              </AdminForm>
             )}
           </Panel>
         </aside>

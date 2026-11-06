@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminPageHeader, Panel, adminButtonClass, adminInputClass, adminLabelClass } from "@/components/admin/AdminUI";
-import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { formatDateTime, formatStatus } from "@/lib/admin/format";
 import { CONTACT_TRANSITIONS } from "@/lib/admin/workflows";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
@@ -23,7 +23,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
         </Panel>
         <Panel title="Workflow">
           {canUpdate ? (
-            <form action={updateContact} className="space-y-4">
+            <AdminForm action={updateContact} className="space-y-4">
               <input type="hidden" name="id" value={contact.id} />
               <label className={adminLabelClass}>Status
                 <select name="status" defaultValue={contact.status} className={`mt-1.5 ${adminInputClass}`}>
@@ -34,7 +34,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
                 <textarea name="adminNotes" defaultValue={contact.adminNotes ?? ""} rows={5} className={`mt-1.5 ${adminInputClass}`} />
               </label>
               <SubmitButton className={adminButtonClass}>Save contact</SubmitButton>
-            </form>
+            </AdminForm>
           ) : <p className="text-sm text-ink-soft">You have read-only contact access.</p>}
         </Panel>
       </div>

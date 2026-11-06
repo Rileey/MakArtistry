@@ -39,7 +39,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
               <div className="mt-4 flex flex-wrap gap-2">
                 {review.status !== "APPROVED" && <form action={moderateReview}><input type="hidden" name="id" value={review.id} /><SubmitButton name="status" value="APPROVED" pendingLabel="Approving…" savedLabel="Approved" className={adminButtonClass}>Approve</SubmitButton></form>}
                 {review.status !== "REJECTED" && <form action={moderateReview}><input type="hidden" name="id" value={review.id} /><SubmitButton name="status" value="REJECTED" pendingLabel="Rejecting…" savedLabel="Rejected" className={adminSecondaryButtonClass}>Reject</SubmitButton></form>}
-                <form action={deleteReview} className="ml-auto"><input type="hidden" name="id" value={review.id} /><ConfirmButton message="Permanently delete this review?" className={adminDangerButtonClass}>Delete</ConfirmButton></form>
+                <form action={deleteReview} className="ml-auto"><input type="hidden" name="id" value={review.id} /><ConfirmButton confirmTitle="Delete this review?" confirmText="This permanently removes the review, including from the product page. You can’t undo this." className={adminDangerButtonClass}>Delete</ConfirmButton></form>
               </div>
             </li>
           ))}

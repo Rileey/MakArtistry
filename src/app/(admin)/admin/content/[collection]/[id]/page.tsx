@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminPageHeader, FormActionBar, adminButtonClass, adminCheckRowClass, adminDangerButtonClass, adminHintClass, adminInputClass, adminLabelClass, adminPanelClass } from "@/components/admin/AdminUI";
-import { ConfirmButton, SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, ConfirmButton, SubmitButton } from "@/components/admin/AdminFormControls";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { RichField } from "@/components/admin/RichField";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
@@ -30,7 +30,7 @@ export default async function ContentEditPage({ params }: { params: Promise<{ co
   return (
     <div>
       <AdminPageHeader title={title} back={{ href: `/admin/content/${collection.key}`, label: collection.label }} />
-      <form action={saveContentItem} className="space-y-6">
+      <AdminForm action={saveContentItem} className="space-y-6">
         <input type="hidden" name="collection" value={collection.key} />
         <input type="hidden" name="id" value={row?.id ?? ""} />
         <fieldset disabled={!canUpdate} className={`${adminPanelClass} space-y-5 p-5`}>
@@ -53,10 +53,10 @@ export default async function ContentEditPage({ params }: { params: Promise<{ co
         {canUpdate && (
           <FormActionBar>
             <SubmitButton className={adminButtonClass}>Save</SubmitButton>
-            {row && !collection.singleton && <ConfirmButton formAction={deleteContentItem} formNoValidate message={`Delete ${title}?`} className={`ml-auto ${adminDangerButtonClass}`}>Delete</ConfirmButton>}
+            {row && !collection.singleton && <ConfirmButton formAction={deleteContentItem} formNoValidate confirmTitle={`Delete ${title}?`} confirmText="This removes it from your site. You can’t undo this." className={`ml-auto ${adminDangerButtonClass}`}>Delete</ConfirmButton>}
           </FormActionBar>
         )}
-      </form>
+      </AdminForm>
     </div>
   );
 }

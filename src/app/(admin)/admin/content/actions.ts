@@ -1,5 +1,7 @@
 "use server";
 
+import { formAction } from "@/lib/admin/form-action";
+import { FormError } from "@/lib/form-error";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -11,7 +13,7 @@ import { prisma } from "@/lib/db";
 
 function collectionOr404(key: unknown) {
   const collection = getCollection(z.string().parse(key));
-  if (!collection) throw new Error("Unknown content type.");
+  if (!collection) throw new FormError("Unknown content type.");
   return collection;
 }
 
@@ -22,12 +24,16 @@ function refresh(collection: ContentCollection) {
 }
 
 export async function saveContentItem(formData: FormData) {
+  return formAction(() => writeSaveContentItem(formData));
+}
+
+async function writeSaveContentItem(formData: FormData) {
   const principal = await requirePermission("site_content.update");
   const collection = collectionOr404(formData.get("collection"));
   const id = z.string().cuid().optional().or(z.literal("")).parse(formData.get("id") ?? "");
   const current = id ? await prisma.contentItem.findUniqueOrThrow({ where: { id } }) : null;
-  if (current && current.collection !== collection.key) throw new Error("That item belongs to another content type.");
-  if (!current && collection.singleton) throw new Error("Pages cannot be added.");
+  if (current && current.collection !== collection.key) throw new FormError("That item belongs to another content type.");
+  if (!current && collection.singleton) throw new FormError("Pages cannot be added.");
   const fields = fieldsFor(collection, current?.key);
   const existing = (current?.data ?? {}) as Record<string, unknown>;
   const raw: Record<string, unknown> = {};
@@ -74,7 +80,7 @@ export async function moveContentItem(formData: FormData) {
 export async function deleteContentItem(formData: FormData) {
   const principal = await requirePermission("site_content.update");
   const collection = collectionOr404(formData.get("collection"));
-  if (collection.singleton) throw new Error("Pages cannot be deleted.");
+  if (collection.singleton) throw new FormError("Pages cannot be deleted.");
   const id = z.string().cuid().parse(formData.get("id"));
   const current = await prisma.contentItem.findUniqueOrThrow({ where: { id } });
   const metadata = await requestAuditMetadata();

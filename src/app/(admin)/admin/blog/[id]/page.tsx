@@ -20,7 +20,7 @@ export default async function EditBlogPostPage({ params }: { params: Promise<{ i
           <form action={deleteBlogPost} className="flex flex-wrap items-center justify-between gap-3">
             <input type="hidden" name="id" value={post.id} />
             <p className="text-sm text-ink-soft">This cannot be undone. It removes only the archived database post.</p>
-            <ConfirmButton message={`Permanently delete ${post.title}?`} className={adminDangerButtonClass}>Delete permanently</ConfirmButton>
+            <ConfirmButton confirmTitle={`Delete ${post.title}?`} confirmText="This permanently removes the article from your blog. You can’t undo this." className={adminDangerButtonClass}>Delete permanently</ConfirmButton>
           </form>
         </Panel>
       )}

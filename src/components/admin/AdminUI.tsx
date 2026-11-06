@@ -9,6 +9,7 @@ export const adminInputClass = "w-full rounded-lg border border-line-strong bg-w
 export const adminButtonClass = "inline-flex items-center justify-center gap-2 rounded-lg bg-mauve px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-mauve-hover disabled:cursor-not-allowed disabled:opacity-50";
 export const adminSecondaryButtonClass = "inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-white px-3.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-canvas-soft disabled:cursor-not-allowed disabled:opacity-50";
 export const adminDangerButtonClass = "inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-700 transition-colors duration-150 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40";
+export const adminDangerSolidButtonClass = "inline-flex items-center justify-center gap-2 rounded-lg bg-red-700 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-red-800";
 export const adminLabelClass = "block text-[13px] font-medium text-ink";
 export const adminHintClass = "mt-1 block text-xs font-normal text-ink-soft";
 export const adminPanelClass = "rounded-xl border border-line bg-white";

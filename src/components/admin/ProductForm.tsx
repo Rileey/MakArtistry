@@ -2,7 +2,8 @@
 
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
+import type { FormResult } from "@/lib/admin/form-action";
 import { FormActionBar, adminButtonClass, adminCheckRowClass, adminDangerButtonClass, adminHintClass, adminInputClass, adminLabelClass, adminPanelClass, adminPanelTitleClass, adminSecondaryButtonClass } from "@/components/admin/AdminUI";
 import { ImagePicker, type PickerMedia } from "@/components/admin/ImagePicker";
 import { slugify } from "@/lib/slug";
@@ -126,7 +127,7 @@ export function ProductForm({
   canArchive,
   canManageCategories,
 }: {
-  action: (formData: FormData) => void;
+  action: (formData: FormData) => Promise<FormResult>;
   categories: Category[];
   media: PickerMedia[];
   product?: InitialProduct;
@@ -230,7 +231,7 @@ export function ProductForm({
   }
 
   return (
-    <form action={action} className="space-y-6">
+    <AdminForm action={action} className="space-y-6">
       <input type="hidden" name="id" value={product?.id ?? ""} />
       <input type="hidden" name="fieldsJson" value={JSON.stringify(fields)} />
       <input type="hidden" name="pricingRulesJson" value={JSON.stringify(rules)} />
@@ -932,6 +933,6 @@ export function ProductForm({
           </SubmitButton>
         )}
       </FormActionBar>
-    </form>
+    </AdminForm>
   );
 }

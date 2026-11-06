@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { AdminPageHeader, Panel, StatusPill, adminButtonClass, adminInputClass, adminLabelClass, adminPanelClass } from "@/components/admin/AdminUI";
-import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { CategoryTabsInput } from "@/components/admin/CategoryTabsInput";
 import { requirePermission } from "@/lib/auth/dal";
 import { prisma } from "@/lib/db";
@@ -28,7 +28,7 @@ export default async function CategoriesPage() {
                   <ChevronDown className="admin-chevron size-4 text-ink-soft" aria-hidden="true" />
                 </span>
               </summary>
-              <form action={saveCategory} className="border-t border-line p-5">
+              <AdminForm action={saveCategory} className="border-t border-line p-5">
                 <input type="hidden" name="id" value={category.id} />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className={adminLabelClass}>Name<input name="name" defaultValue={category.name} required className={field} /></label>
@@ -50,13 +50,13 @@ export default async function CategoriesPage() {
                   </label>
                 </div>
                 <SubmitButton className={`mt-4 ${adminButtonClass}`}>Save category</SubmitButton>
-              </form>
+              </AdminForm>
             </details>
           ))}
         </section>
         <aside className="lg:sticky lg:top-6 lg:h-fit">
           <Panel title="New category">
-            <form action={saveCategory} className="space-y-4">
+            <AdminForm action={saveCategory} className="space-y-4">
               <input type="hidden" name="status" value="ACTIVE" />
               <label className={adminLabelClass}>Name<input name="name" required className={field} /></label>
               <label className={adminLabelClass}>Slug<input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" className={field} /></label>
@@ -68,7 +68,7 @@ export default async function CategoriesPage() {
                 </select>
               </label>
               <SubmitButton className={adminButtonClass} pendingLabel="Creating…">Create category</SubmitButton>
-            </form>
+            </AdminForm>
           </Panel>
         </aside>
       </div>

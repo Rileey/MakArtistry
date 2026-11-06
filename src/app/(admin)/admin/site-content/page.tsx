@@ -1,5 +1,5 @@
 import { AdminPageHeader, adminButtonClass, adminCheckRowClass, adminDangerButtonClass, adminInputClass, adminLabelClass, adminPanelClass, adminPanelTitleClass } from "@/components/admin/AdminUI";
-import { ConfirmButton, SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, ConfirmButton, SubmitButton } from "@/components/admin/AdminFormControls";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
 import { defaultHeroSlides } from "@/lib/data/site-content";
@@ -39,7 +39,7 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
         <h2 className="mb-3 text-[15px] font-semibold">Homepage slides</h2>
         <div className="grid gap-4 xl:grid-cols-2">
           {slides.map((slide, slideIndex) => (
-            <form id={`hero-slide-${slide.id}`} key={slide.id} action={saveHeroSlide} className={`${cardClass} space-y-4`}>
+            <AdminForm id={`hero-slide-${slide.id}`} key={slide.id} action={saveHeroSlide} className={`${cardClass} space-y-4`}>
               <input type="hidden" name="id" value={slide.id} />
               <ImagePicker name="imageId" label="Slide image" media={media} selected={[slide.imageId]} required disabled={!canUpdate} eager={slideIndex === 0} />
               <div className="grid gap-4 sm:grid-cols-2">
@@ -56,14 +56,14 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
               {canUpdate && (
                 <div className="flex items-center justify-between gap-3">
                   <SubmitButton className={adminButtonClass}>Save slide</SubmitButton>
-                  <ConfirmButton formAction={deleteHeroSlide} message="Delete this slide?" className={adminDangerButtonClass}>Delete</ConfirmButton>
+                  <ConfirmButton formAction={deleteHeroSlide} formNoValidate confirmTitle="Delete this slide?" confirmText="This removes the slide from your home page. You can’t undo this." className={adminDangerButtonClass}>Delete</ConfirmButton>
                 </div>
               )}
-            </form>
+            </AdminForm>
           ))}
 
           {canUpdate && (
-            <form id="hero-slide-new" action={saveHeroSlide} className={`${cardClass} space-y-4 border-dashed border-line-strong`}>
+            <AdminForm id="hero-slide-new" action={saveHeroSlide} className={`${cardClass} space-y-4 border-dashed border-line-strong`}>
               <h3 className={adminPanelTitleClass}>New slide</h3>
               <ImagePicker name="imageId" label="Slide image" media={media} required />
               {sourceSlide && <p className="rounded-lg bg-mauve-pale/30 px-3 py-2 text-[13px] text-ink-soft">The live fallback uses <code>{sourceSlide.image}</code>. Upload or select that image before saving this slide.</p>}
@@ -79,7 +79,7 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
                 <label className={`${adminCheckRowClass} items-center self-end`}><input name="enabled" type="checkbox" defaultChecked /> Show on homepage</label>
               </div>
               <SubmitButton className={adminButtonClass} pendingLabel="Creating…">Create slide</SubmitButton>
-            </form>
+            </AdminForm>
           )}
         </div>
       </section>
@@ -90,7 +90,7 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
           {PAGE_KEYS.map((pageKey) => {
             const header = headers.find((item) => item.pageKey === pageKey);
             return (
-              <form id={`page-header-${pageKey}`} key={pageKey} action={savePageHeader} className={`${cardClass} space-y-4`}>
+              <AdminForm id={`page-header-${pageKey}`} key={pageKey} action={savePageHeader} className={`${cardClass} space-y-4`}>
                 <input type="hidden" name="pageKey" value={pageKey} />
                 <h3 className={`${adminPanelTitleClass} capitalize`}>{pageKey.replace("-", " ")}</h3>
                 <ImagePicker name="imageId" label={`${pageKey} header image`} media={media} selected={header ? [header.imageId] : []} required disabled={!canUpdate} />
@@ -101,7 +101,7 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
                 </div>
                 <ImageTreatment focalX={header?.focalX ?? 50} focalY={header?.focalY ?? 50} overlay={header?.overlay ?? 20} disabled={!canUpdate} />
                 {canUpdate && <SubmitButton className={adminButtonClass}>Save header</SubmitButton>}
-              </form>
+              </AdminForm>
             );
           })}
         </div>

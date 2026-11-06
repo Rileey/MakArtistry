@@ -1,5 +1,7 @@
 "use server";
 
+import { formAction } from "@/lib/admin/form-action";
+import { FormError } from "@/lib/form-error";
 import { ProductStatus, type Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -35,6 +37,10 @@ const productSchema = z.object({
 });
 
 export async function saveProduct(formData: FormData) {
+  return formAction(() => writeSaveProduct(formData));
+}
+
+async function writeSaveProduct(formData: FormData) {
   const parsed = productSchema.parse({ id: formData.get("id") ?? "", title: formData.get("title"), slug: formData.get("slug"), subtitle: formData.get("subtitle"), description: formData.get("description"), categoryId: formData.get("categoryId"), newCategoryName: formData.get("newCategoryName") ?? "", newCategorySlug: formData.get("newCategorySlug") ?? "", newCategoryVariant: formData.get("newCategoryVariant") ?? "editorial", basePriceNaira: formData.get("basePriceNaira") || "", quoteOnly: formData.get("quoteOnly") === "on", layout: formData.get("layout"), badge: formData.get("badge") ?? "", availability: formData.get("availability"), availableQuantity: formData.get("availableQuantity"), isListed: formData.get("isListed") === "on", shippingNote: formData.get("shippingNote"), seoTitle: formData.get("seoTitle") ?? "", seoDescription: formData.get("seoDescription") ?? "", relatedSlugs: formData.get("relatedSlugs") ?? "", intent: formData.get("intent") });
   const principal = await requirePermission(parsed.id ? "products.update" : "products.create");
   if (parsed.intent === "publish") await requirePermission("products.publish");
@@ -45,19 +51,19 @@ export async function saveProduct(formData: FormData) {
   const { fields, pricingRules } = validateProductConfiguration(rawFields, rawRules);
   const rawDetails = JSON.parse(z.string().parse(formData.get("detailsJson")));
   const details = z.array(z.object({ label: z.string().trim().max(100), value: z.string().trim().max(500) })).max(30).parse(rawDetails).filter(({ value }) => value.length > 0);
-  if (details.some(({ label }) => !label)) throw new Error("Every description detail with a value needs a name.");
+  if (details.some(({ label }) => !label)) throw new FormError("Every description detail with a value needs a name.");
   const imageIds = [...new Set(formData.getAll("imageIds").map(String))];
-  if (parsed.intent === "publish" && imageIds.length === 0) throw new Error("A published product needs at least one image.");
-  if (!parsed.quoteOnly && parsed.basePriceNaira === "") throw new Error("A purchasable product needs a base price.");
-  if (parsed.intent === "publish" && parsed.availability === "AVAILABLE" && parsed.availableQuantity < 1) throw new Error("An available published product needs an available quantity of at least 1.");
+  if (parsed.intent === "publish" && imageIds.length === 0) throw new FormError("A published product needs at least one image.");
+  if (!parsed.quoteOnly && parsed.basePriceNaira === "") throw new FormError("A purchasable product needs a base price.");
+  if (parsed.intent === "publish" && parsed.availability === "AVAILABLE" && parsed.availableQuantity < 1) throw new FormError("An available published product needs an available quantity of at least 1.");
   const sizeField = fields.find(({ id }) => id === "size");
-  if (sizeField && (!sizeField.options || sizeField.options.length === 0)) throw new Error("Add at least one available size or remove the size selector.");
+  if (sizeField && (!sizeField.options || sizeField.options.length === 0)) throw new FormError("Add at least one available size or remove the size selector.");
   const relatedSlugs = parsed.relatedSlugs.split(",").map((slug) => slug.trim()).filter(Boolean);
   const media = await prisma.mediaAsset.findMany({ where: { id: { in: imageIds }, kind: "IMAGE" }, select: { id: true, altText: true } });
-  if (media.length !== imageIds.length) throw new Error("One or more selected product images are invalid.");
+  if (media.length !== imageIds.length) throw new FormError("One or more selected product images are invalid.");
   const current = parsed.id ? await prisma.product.findUniqueOrThrow({ where: { id: parsed.id }, include: { images: true } }) : null;
   if (current?.status === "PUBLISHED" && parsed.intent === "draft") await requirePermission("products.publish");
-  if (current?.status === "PUBLISHED" && current.slug !== parsed.slug) throw new Error("Published product slugs cannot change until the product is unpublished.");
+  if (current?.status === "PUBLISHED" && current.slug !== parsed.slug) throw new FormError("Published product slugs cannot change until the product is unpublished.");
   const status: ProductStatus = parsed.intent === "archive" ? "ARCHIVED" : parsed.intent === "publish" ? "PUBLISHED" : "DRAFT";
   const metadata = await requestAuditMetadata();
   const product = await prisma.$transaction(async (tx) => {
@@ -70,7 +76,7 @@ export async function saveProduct(formData: FormData) {
       await tx.auditLog.create({ data: { actorId: principal.id, action: "category.created", entityType: "ProductCategory", entityId: created.id, afterData: { name: created.name, slug: created.slug, status: created.status }, ...metadata } });
     } else {
       const category = await tx.productCategory.findFirst({ where: { id: categoryId, OR: [{ status: "ACTIVE" }, { id: current?.categoryId }] }, select: { id: true } });
-      if (!category) throw new Error("Choose an active product category.");
+      if (!category) throw new FormError("Choose an active product category.");
     }
     const payload = { slug: parsed.slug, title: parsed.title, subtitle: parsed.subtitle, description: parsed.description, categoryId, basePriceKobo: parsed.quoteOnly ? null : Number(parsed.basePriceNaira) * 100, quoteOnly: parsed.quoteOnly, layout: parsed.layout, badge: parsed.badge || null, isAvailable: parsed.availability === "AVAILABLE", availableQuantity: parsed.availableQuantity, isListed: parsed.isListed, shippingNote: parsed.shippingNote, seoTitle: parsed.seoTitle || null, seoDescription: parsed.seoDescription || null, fields: fields as unknown as Prisma.InputJsonValue, pricingRules: pricingRules as unknown as Prisma.InputJsonValue, details: details as Prisma.InputJsonValue, relatedSlugs: relatedSlugs as Prisma.InputJsonValue, status, publishedAt: status === "PUBLISHED" ? (current?.publishedAt ?? new Date()) : null };
     const saved = current ? await tx.product.update({ where: { id: current.id }, data: payload }) : await tx.product.create({ data: { ...payload, sortOrder: await tx.product.count({ where: { categoryId } }) } });
@@ -87,9 +93,9 @@ export async function deleteProduct(formData: FormData) {
   const principal = await requirePermission("products.delete");
   const id = z.string().cuid().parse(formData.get("id"));
   const product = await prisma.product.findUniqueOrThrow({ where: { id } });
-  if (product.status !== "ARCHIVED") throw new Error("Only archived products can be permanently deleted.");
+  if (product.status !== "ARCHIVED") throw new FormError("Only archived products can be permanently deleted.");
   const historicalItems = await prisma.orderItem.count({ where: { productSlug: product.slug } });
-  if (historicalItems > 0) throw new Error("This product has order history and must remain archived.");
+  if (historicalItems > 0) throw new FormError("This product has order history and must remain archived.");
   const metadata = await requestAuditMetadata();
   await prisma.$transaction(async (tx) => { await tx.product.delete({ where: { id } }); await tx.auditLog.create({ data: { actorId: principal.id, action: "product.deleted", entityType: "Product", entityId: id, beforeData: { slug: product.slug, title: product.title, status: product.status }, ...metadata } }); });
   revalidatePath("/admin/products"); revalidatePath("/shop");

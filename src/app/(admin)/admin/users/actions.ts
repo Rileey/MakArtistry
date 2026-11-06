@@ -1,5 +1,7 @@
 "use server";
 
+import { formAction } from "@/lib/admin/form-action";
+import { FormError } from "@/lib/form-error";
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -11,11 +13,15 @@ import { prisma } from "@/lib/db";
 const inviteSchema = z.object({ email: z.string().trim().toLowerCase().email(), roleId: z.string().cuid() });
 
 export async function inviteStaff(formData: FormData) {
+  return formAction(() => writeInviteStaff(formData));
+}
+
+async function writeInviteStaff(formData: FormData) {
   const principal = await requirePermission("users.invite");
   const parsed = inviteSchema.parse({ email: formData.get("email"), roleId: formData.get("roleId") });
   const role = await prisma.role.findUniqueOrThrow({ where: { id: parsed.roleId } });
-  if (role.key === "USER") throw new Error("The customer role cannot be used for a staff invitation.");
-  if (role.key === "OWNER" && !principal.roleKeys.includes("OWNER")) throw new Error("Only an owner can invite another owner.");
+  if (role.key === "USER") throw new FormError("The customer role cannot be used for a staff invitation.");
+  if (role.key === "OWNER" && !principal.roleKeys.includes("OWNER")) throw new FormError("Only an owner can invite another owner.");
 
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -32,18 +38,22 @@ export async function inviteStaff(formData: FormData) {
 const updateUserSchema = z.object({ userId: z.string().cuid(), roleId: z.string().cuid(), status: z.enum(["ACTIVE", "SUSPENDED"]) });
 
 export async function updateStaff(formData: FormData) {
+  return formAction(() => writeUpdateStaff(formData));
+}
+
+async function writeUpdateStaff(formData: FormData) {
   const principal = await requirePermission("users.update");
   const parsed = updateUserSchema.parse({ userId: formData.get("userId"), roleId: formData.get("roleId"), status: formData.get("status") });
   const [target, nextRole] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: parsed.userId }, include: { roles: { include: { role: true } } } }),
     prisma.role.findUniqueOrThrow({ where: { id: parsed.roleId } }),
   ]);
-  if (target.userType !== "STAFF" || nextRole.key === "USER") throw new Error("Invalid staff role assignment.");
-  if (nextRole.key === "OWNER" && !principal.roleKeys.includes("OWNER")) throw new Error("Only an owner can assign the owner role.");
+  if (target.userType !== "STAFF" || nextRole.key === "USER") throw new FormError("Invalid staff role assignment.");
+  if (nextRole.key === "OWNER" && !principal.roleKeys.includes("OWNER")) throw new FormError("Only an owner can assign the owner role.");
   const currentlyOwner = target.roles.some(({ role }) => role.key === "OWNER");
   if (currentlyOwner && (nextRole.key !== "OWNER" || parsed.status !== "ACTIVE")) {
     const activeOwners = await prisma.user.count({ where: { id: { not: target.id }, userType: "STAFF", status: "ACTIVE", roles: { some: { role: { key: "OWNER" } } } } });
-    if (activeOwners === 0) throw new Error("The final active owner cannot be suspended or demoted.");
+    if (activeOwners === 0) throw new FormError("The final active owner cannot be suspended or demoted.");
   }
   const metadata = await requestAuditMetadata();
   await prisma.$transaction(async (tx) => {

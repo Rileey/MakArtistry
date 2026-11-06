@@ -1,5 +1,7 @@
 "use server";
 
+import { formAction } from "@/lib/admin/form-action";
+import { FormError } from "@/lib/form-error";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requestAuditMetadata } from "@/lib/audit";
@@ -10,10 +12,14 @@ import { removeObject } from "@/lib/storage";
 const mediaSchema = z.object({ id: z.string().cuid(), altText: z.string().trim().max(300) });
 
 export async function updateMedia(formData: FormData) {
+  return formAction(() => writeUpdateMedia(formData));
+}
+
+async function writeUpdateMedia(formData: FormData) {
   const principal = await requirePermission("media.update");
   const parsed = mediaSchema.parse({ id: formData.get("id"), altText: formData.get("altText") ?? "" });
   const current = await prisma.mediaAsset.findUniqueOrThrow({ where: { id: parsed.id }, select: { altText: true, kind: true } });
-  if (current.kind === "IMAGE" && !parsed.altText) throw new Error("Alt text is required for this image.");
+  if (current.kind === "IMAGE" && !parsed.altText) throw new FormError("Alt text is required for this image.");
   const metadata = await requestAuditMetadata();
   await prisma.$transaction(async (tx) => {
     await tx.mediaAsset.update({ where: { id: parsed.id }, data: { altText: parsed.altText } });
@@ -29,7 +35,7 @@ export async function deleteMedia(formData: FormData) {
   const references = Object.values(asset._count).reduce((sum, count) => sum + count, 0);
   const contentRows = await prisma.contentItem.findMany({ select: { data: true } });
   const usedInContent = contentRows.some(({ data }) => JSON.stringify(data).includes(asset.secureUrl));
-  if (references > 0 || usedInContent) throw new Error("This asset is still referenced. Replace or remove every usage before deleting it.");
+  if (references > 0 || usedInContent) throw new FormError("This asset is still referenced. Replace or remove every usage before deleting it.");
   // Imported images live in public/images, so only uploaded files have a stored copy to remove.
   if (asset.providerKey.startsWith("supabase/")) await removeObject(asset.providerKey.slice("supabase/".length));
   const metadata = await requestAuditMetadata();

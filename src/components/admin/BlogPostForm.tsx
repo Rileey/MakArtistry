@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
+import type { FormResult } from "@/lib/admin/form-action";
 import { FormActionBar, adminButtonClass, adminCheckRowClass, adminDangerButtonClass, adminInputClass, adminLabelClass, adminPanelClass, adminPanelTitleClass, adminSecondaryButtonClass } from "@/components/admin/AdminUI";
 import { ImagePicker, type PickerMedia } from "@/components/admin/ImagePicker";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -14,7 +15,7 @@ type Author = { id: string; name: string | null; email: string };
 
 const field = `mt-1.5 ${adminInputClass}`;
 
-export function BlogPostForm({ action, post, categories, authors, media, canPublish, canArchive }: { action: (formData: FormData) => void; post?: InitialPost; categories: Option[]; authors: Author[]; media: PickerMedia[]; canPublish: boolean; canArchive: boolean }) {
+export function BlogPostForm({ action, post, categories, authors, media, canPublish, canArchive }: { action: (formData: FormData) => Promise<FormResult>; post?: InitialPost; categories: Option[]; authors: Author[]; media: PickerMedia[]; canPublish: boolean; canArchive: boolean }) {
   const [title, setTitle] = useState(post?.title ?? "");
   const [initialDoc] = useState(() => (post ? toArticleDoc(post.body, post.subtitle) : emptyDoc()));
   const [doc, setDoc] = useState(initialDoc);
@@ -23,7 +24,7 @@ export function BlogPostForm({ action, post, categories, authors, media, canPubl
   const showDraft = !post || (post.status !== "PUBLISHED" && post.status !== "SCHEDULED") || canPublish;
 
   return (
-    <form action={action} className="space-y-6">
+    <AdminForm action={action} className="space-y-6">
       <input type="hidden" name="id" value={post?.id ?? ""} />
       <input type="hidden" name="bodyJson" value={JSON.stringify({ version: 2, doc })} />
 
@@ -73,6 +74,6 @@ export function BlogPostForm({ action, post, categories, authors, media, canPubl
         {canPublish && !hasBody && <p className="text-[13px] text-ink-soft">Add some text to publish.</p>}
         {post && canArchive && <SubmitButton name="intent" value="archive" pendingLabel="Archiving…" className={`ml-auto ${adminDangerButtonClass}`}>Archive</SubmitButton>}
       </FormActionBar>
-    </form>
+    </AdminForm>
   );
 }

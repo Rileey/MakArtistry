@@ -20,7 +20,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           <form action={deleteProduct} className="flex flex-wrap items-center justify-between gap-3">
             <input type="hidden" name="id" value={product.id} />
             <p className="text-sm text-ink-soft">This cannot be undone. Products in order history cannot be deleted.</p>
-            <ConfirmButton message={`Permanently delete ${product.title}?`} className={adminDangerButtonClass}>Delete permanently</ConfirmButton>
+            <ConfirmButton confirmTitle={`Delete ${product.title}?`} confirmText="This permanently removes the product from your catalogue. You can’t undo this." className={adminDangerButtonClass}>Delete permanently</ConfirmButton>
           </form>
         </Panel>
       )}

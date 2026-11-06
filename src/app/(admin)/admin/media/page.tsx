@@ -1,7 +1,7 @@
 import { ChevronDown, Images } from "lucide-react";
 import Image from "next/image";
 import { AdminPageHeader, EmptyState, FilterTabs, Panel, adminDangerButtonClass, adminInputClass, adminLabelClass, adminPanelClass, adminSecondaryButtonClass } from "@/components/admin/AdminUI";
-import { ConfirmButton, SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, ConfirmButton, SubmitButton } from "@/components/admin/AdminFormControls";
 import { MediaUploadForm } from "@/components/admin/MediaUploadForm";
 import { formatBytes } from "@/lib/admin/format";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
@@ -49,16 +49,16 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
                       </summary>
                       <div className="space-y-2 border-t border-line p-3">
                         {canUpdate && (
-                          <form action={updateMedia} className="space-y-2">
+                          <AdminForm action={updateMedia} className="space-y-2">
                             <input type="hidden" name="id" value={asset.id} />
                             <label className={adminLabelClass}>Alt text<input name="altText" defaultValue={asset.altText} className={`mt-1.5 ${adminInputClass}`} /></label>
                             <SubmitButton className={`w-full ${adminSecondaryButtonClass}`}>Save</SubmitButton>
-                          </form>
+                          </AdminForm>
                         )}
                         {canDelete && (
                           <form action={deleteMedia}>
                             <input type="hidden" name="id" value={asset.id} />
-                            <ConfirmButton message="Permanently delete this file?" disabled={references > 0} title={references > 0 ? "Remove it everywhere it is used first" : undefined} className={`w-full ${adminDangerButtonClass}`}>Delete</ConfirmButton>
+                            <ConfirmButton confirmTitle="Delete this file?" confirmText="This permanently removes the file from your media library. You can’t undo this." disabled={references > 0} title={references > 0 ? "Remove it everywhere it is used first" : undefined} className={`w-full ${adminDangerButtonClass}`}>Delete</ConfirmButton>
                           </form>
                         )}
                         <p className="truncate text-xs text-ink-muted" title={asset.providerKey}>{asset.mimeType}</p>

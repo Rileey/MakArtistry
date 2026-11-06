@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminPageHeader, DefinitionList, Panel, adminButtonClass, adminInputClass, adminLabelClass } from "@/components/admin/AdminUI";
-import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { CustomerFiles } from "@/components/admin/CustomerFiles";
 import { formatDateTime, formatStatus } from "@/lib/admin/format";
 import { CUSTOM_ORDER_TRANSITIONS } from "@/lib/admin/workflows";
@@ -43,7 +43,7 @@ export default async function CustomOrderDetailPage({ params }: { params: Promis
           </Panel>
           <Panel title="Workflow">
             {canUpdate ? (
-              <form action={updateCustomOrder} className="space-y-4">
+              <AdminForm action={updateCustomOrder} className="space-y-4">
                 <input type="hidden" name="id" value={request.id} />
                 <label className={adminLabelClass}>Status
                   <select name="status" defaultValue={request.status} className={`mt-1.5 ${adminInputClass}`}>
@@ -60,7 +60,7 @@ export default async function CustomOrderDetailPage({ params }: { params: Promis
                   <textarea name="adminNotes" defaultValue={request.adminNotes ?? ""} rows={4} className={`mt-1.5 ${adminInputClass}`} />
                 </label>
                 <SubmitButton className={adminButtonClass}>Save request</SubmitButton>
-              </form>
+              </AdminForm>
             ) : <p className="text-sm text-ink-soft">You have read-only custom-order access.</p>}
           </Panel>
         </div>

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { AdminPageHeader, DefinitionList, Panel, adminButtonClass, adminInputClass, adminLabelClass } from "@/components/admin/AdminUI";
-import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { CustomerFiles } from "@/components/admin/CustomerFiles";
 import { formatDateTime, formatNaira, formatStatus, parseCustomization } from "@/lib/admin/format";
 import { ORDER_TRANSITIONS } from "@/lib/admin/workflows";
@@ -66,7 +66,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           </Panel>
           <Panel title="Fulfilment">
             {canUpdate ? (
-              <form action={updateOrder} className="space-y-4">
+              <AdminForm action={updateOrder} className="space-y-4">
                 <input type="hidden" name="id" value={order.id} />
                 <label className={adminLabelClass}>Status
                   <select name="status" defaultValue={order.status} className={`mt-1.5 ${adminInputClass}`}>
@@ -77,7 +77,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                   <textarea name="adminNotes" defaultValue={order.adminNotes ?? ""} rows={4} className={`mt-1.5 ${adminInputClass}`} />
                 </label>
                 <SubmitButton className={adminButtonClass}>Save order</SubmitButton>
-              </form>
+              </AdminForm>
             ) : <p className="text-sm text-ink-soft">You have read-only order access.</p>}
           </Panel>
         </div>
