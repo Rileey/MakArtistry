@@ -3,6 +3,30 @@ import type { Product, ShopCategory, } from "../types";
 
 const IMG = "/images";
 
+const digitalProductFields = (name: string, placeholder: string, uploadLabel: string): Product["fields"] => [
+  { id: "purpose", type: "textarea", label: `What's the purpose or nature of your ${name}?`, placeholder, required: true },
+  { id: "references", type: "upload", label: uploadLabel },
+  { id: "color", type: "text", label: "Color Preference (Optional):" },
+  { id: "notes", type: "textarea", label: "Any additional details you'd like us to know?" },
+];
+
+export const digitalArtProduct: Product = {
+  slug: "digital-art",
+  title: "Digital Art",
+  category: "Digital Design",
+  categorySlug: "digital-design",
+  subtitle: "Digital Art",
+  description: "Explore endless creativity with vibrant digital art. Each piece is a visual adventure, letting your imagination soar into a world of possibilities.",
+  price: null,
+  images: ["crowd", "pair", "portrait"].map((name) => `${MEDIA_BASE}/makartistry/products/digital-art-${name}.webp`),
+  layout: "wizard",
+  fields: digitalProductFields("Digital Art", "Create a joyful Digital art to announce our partnership", "Upload reference images for your Digital Art (optional)."),
+  pricingRules: [],
+  details: [],
+  shippingNote: "Digital delivery via email. No shipping required.",
+  related: ["classic-game-set", "custom-illustration", "invitation-card", "classic-acrylic"],
+};
+
 const illustrationSample = (name: string) => `${MEDIA_BASE}/makartistry/products/illustration-${name}.webp`;
 
 function illustrationProduct(slug: string, title: string, subtitle: string, description: string, prices: [number, number], images: string[], single: string[], couple: string[]): Product {
@@ -239,42 +263,11 @@ export const products: Product[] = [
     categorySlug: "digital-design",
     subtitle: "Branded Logo",
     description:
-      "Celebrate with a logo as unique as your event. Tell us the story and we'll craft a bespoke brand mark for your special day or business.",
-    price: null,
+      "Stand out with a logo as unique as you, your brand or event. Our logos are not just symbols; they're a visual embodiment of your uniqueness, leaving a lasting mark that speaks volumes.",
+    price: 30000,
     images: [`${MEDIA_BASE}/makartistry/products/elogo.png`, `${MEDIA_BASE}/makartistry/products/sope1.png`, `${MEDIA_BASE}/makartistry/products/Mope.png`],
     layout: "wizard",
-    fields: [
-      {
-        id: "designPurpose",
-        type: "textarea",
-        label: "Define Your Design",
-        placeholder: "What is the purpose or nature of the design?",
-        required: true,
-      },
-      {
-        id: "referenceUpload",
-        type: "upload",
-        label: "Any reference image(s)?",
-      },
-      {
-        id: "colorPreference",
-        type: "swatches",
-        label: "Colour preference",
-        options: [
-          { value: "no-preference", label: "No preference", color: "#fff8f0" },
-          { value: "charcoal", label: "Charcoal", color: "#222121" },
-          { value: "mauve", label: "Mauve", color: "#a5668b" },
-          { value: "gold", label: "Gold", color: "#c9a227" },
-          { value: "emerald", label: "Emerald", color: "#1e6b4f" },
-        ],
-      },
-      {
-        id: "additionalDetails",
-        type: "textarea",
-        label: "Any additional details you'd like us to know?",
-        placeholder: "Tell us about style, mood, references…",
-      },
-    ],
+    fields: digitalProductFields("Event Logo", "Create a royal illustration to define the Event Logo", "Upload reference images for your Event Logo (optional)."),
     pricingRules: [],
     details: [
       { label: "Deliverables", value: "Primary mark, alt mark, colour & mono versions" },
@@ -283,7 +276,7 @@ export const products: Product[] = [
       { label: "Revisions", value: "Two rounds included" },
     ],
     shippingNote: "Digital delivery via email. No shipping required.",
-    related: ["astronaut-book", "silhouette-book", "korra-book", "mountain-book"],
+    related: ["classic-game-set", "custom-illustration", "invitation-card", "classic-acrylic"],
     badge: "custom",
   },
   // ——— Catalogue items (editorial rows / recommendations) ———
@@ -478,6 +471,7 @@ export const products: Product[] = [
     related: ["astronaut-book", "silhouette-book", "korra-book", "gift-box"],
   },
   ...illustrationProducts,
+  digitalArtProduct,
 ];
 
 export const shopCategories: ShopCategory[] = [
@@ -521,7 +515,7 @@ export const digitalDesignCards = [
     title: "Digital Art",
     description: "Immerse yourself in a digital canvas of possibilities.",
     image: `${MEDIA_BASE}/makartistry/blog/01JYDVNQZMD73EBQTWP6HGSYZD.webp`,
-    href: "/shop/event-logo",
+    href: "/shop/digital-art",
   },
 ];
 

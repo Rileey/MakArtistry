@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { products, formatNaira } from "@/lib/data/products";
 import { getPublishedProduct } from "@/lib/repositories/products";
-import { getDigitalIllustrationText } from "@/lib/repositories/content";
+import { getDigitalIllustrationText, getDigitalProductText } from "@/lib/repositories/content";
 import { getProductReviews } from "@/lib/repositories/reviews";
 import { IllustrationCustomizer } from "@/components/illustration/IllustrationCustomizer";
 import { Gallery } from "@/components/product/Gallery";
 import { Configurator } from "@/components/product/Configurator";
-import { ServiceWizard } from "@/components/product/ServiceWizard";
+import { DigitalProductPanel } from "@/components/product/DigitalProductPanel";
 import { DetailsTabs } from "@/components/product/DetailsTabs";
 import { RelatedProducts } from "@/components/product/RelatedProducts";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
@@ -53,7 +53,7 @@ export default async function ProductPage({
     );
   }
 
-  const reviews = await getProductReviews(slug);
+  const [reviews, panelText, illustrationText] = await Promise.all([getProductReviews(slug), getDigitalProductText(), getDigitalIllustrationText()]);
 
   const isWizard = product.layout === "wizard";
   const isPanel = product.layout === "options-panel";
@@ -102,11 +102,11 @@ export default async function ProductPage({
                 <hr className="mt-6 border-line" />
               </header>
             )}
-            {isWizard ? <ServiceWizard product={product} /> : <Configurator product={product} />}
+            {isWizard ? <DigitalProductPanel product={product} text={{ ...illustrationText, ...panelText }} /> : <Configurator product={product} />}
           </div>
         </div>
 
-        <DetailsTabs product={product} reviews={reviews} />
+        {!isWizard && <DetailsTabs product={product} reviews={reviews} />}
         <RelatedProducts slugs={product.related} />
       </div>
     </div>

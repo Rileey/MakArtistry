@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, Info, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,11 +13,10 @@ import { computePrice, validateConfiguration } from "@/lib/pricing";
 import type { CartCustomization, Product, ProductField } from "@/lib/types";
 import { CancelCustomizationDialog, ExamplesDialog } from "./IllustrationDialogs";
 import { SampleCarousel } from "./SampleCarousel";
+import { ColourChoice, StepBody, StepRow, detailsSummary, outlineButton, solidButton, textSummary } from "./StepParts";
 
 const PICKER = "/shop/digital-illustration";
 const REVIEW = 3;
-const outlineButton = "flex items-center gap-2 border border-ink px-4 py-2 text-sm font-medium transition-colors hover:bg-canvas-soft active:scale-[0.97]";
-const solidButton = "flex items-center gap-2 bg-mauve px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mauve-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
 
 type CustomizerText = {
   customizeHeading: string; stepOne: string; stepTwo: string; stepThree: string; confirmText: string;
@@ -25,39 +24,9 @@ type CustomizerText = {
   cancelTitle: string; cancelText: string;
 };
 
-function StepRow({ number, title, summary, active, onOpen }: { number: number; title: string; summary?: React.ReactNode; active: boolean; onOpen?: () => void }) {
-  const inner = (
-    <>
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-canvas-soft font-display text-lg">{number}</span>
-      <span className="min-w-0">
-        <span className="block font-display text-base font-medium">{title}</span>
-        {summary && <span className="flex items-center gap-1.5 truncate text-xs text-ink-soft">{summary}</span>}
-      </span>
-    </>
-  );
-  const shape = "flex w-full items-center gap-3 rounded-[1.75rem] rounded-r-lg border border-line p-1 pr-4 text-left";
-  if (onOpen) return <button type="button" onClick={onOpen} aria-label={`Change ${title}`} className={`${shape} transition-colors hover:border-mauve`}>{inner}</button>;
-  return <div aria-current={active ? "step" : undefined} className={active ? shape : `${shape} border-transparent text-ink-muted`}>{inner}</div>;
-}
-
-function ColourChoice({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <div>
-      <p className="text-sm font-medium">{label}</p>
-      <div className="mt-2 flex items-center gap-3">
-        <label className="relative block size-9 cursor-pointer overflow-hidden rounded-full border border-line-strong has-focus-visible:outline-2 has-focus-visible:outline-mauve" style={{ background: value || "conic-gradient(#e05a5a, #e8c14d, #6cc47f, #5aa9e6, #a5668b, #e05a5a)" }}>
-          <input type="color" aria-label={label} value={value || "#a5668b"} onChange={(event) => onChange(event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
-        </label>
-        {value && <button type="button" onClick={() => onChange("")} className="text-xs text-ink-soft underline">Clear colour</button>}
-      </div>
-    </div>
-  );
-}
-
 export function IllustrationCustomizer({ product, text }: { product: Product; text: CustomizerText }) {
   const router = useRouter();
   const { addItem } = useCart();
-  const reduceMotion = useReducedMotion();
   const field = (id: string): ProductField | undefined => product.fields.find((candidate) => candidate.id === id);
   const choice = illustrationChoice(product);
   const quantityField = product.fields.find(({ type }) => type === "quantity");
@@ -95,13 +64,8 @@ export function IllustrationCustomizer({ product, text }: { product: Product; te
 
   const summaries = [
     picked && `${picked.label}${quantity > 1 ? ` × ${quantity}` : ""}`,
-    purpose.trim() && `${purpose.trim().slice(0, 48)}${purpose.trim().length > 48 ? "…" : ""}`,
-    (colour || notes.trim()) && (
-      <>
-        {colour && <span aria-hidden="true" className="size-3.5 shrink-0 rounded-full border border-line-strong" style={{ background: colour }} />}
-        <span className="truncate">{notes.trim() ? `${notes.trim().slice(0, 48)}${notes.trim().length > 48 ? "…" : ""}` : "Colour chosen"}</span>
-      </>
-    ),
+    textSummary(purpose),
+    detailsSummary(colour, notes),
   ];
   const stepTitles = [text.stepOne, text.stepTwo, text.stepThree];
 
@@ -214,19 +178,7 @@ export function IllustrationCustomizer({ product, text }: { product: Product; te
             {stepTitles.map((title, index) => (
               <li key={title}>
                 <StepRow number={index + 1} title={title} summary={index < step ? summaries[index] : undefined} active={index === step} onOpen={index < step ? () => setStep(index) : undefined} />
-                <AnimatePresence initial={false}>
-                  {index === step && (
-                    <motion.div
-                      initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                      animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-                      exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                      transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="px-1 pb-2 pt-5 sm:pl-14">{stepBodies[index]}</div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <StepBody open={index === step} className="px-1 pb-2 pt-5 sm:pl-14">{stepBodies[index]}</StepBody>
               </li>
             ))}
           </ol>

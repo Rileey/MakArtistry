@@ -343,6 +343,16 @@ export type SiteDetails = typeof defaultSiteDetails;
 
 export const defaultProductPageText = { title: "Product page text", relatedHeading: "You may also like", relatedLayout: "commerce" };
 
+export const defaultDigitalProductText = {
+  title: "Event Logo and Digital Art",
+  enquiryText: "Ready to explore endless creativity? Click the button below to start customizing your vibrant digital art. Answer a few questions to let your imagination soar!",
+  enquiryNote: "Note: This form is an enquiry to understand your unique requirements. After submission, our team will reach out shortly with the final cost and to confirm the specifics of your request.",
+  confirmText: "Confirmation: Please review your selections below. If everything looks good, proceed to add the item to your cart. If you need to make any changes, click on the step. Keep in mind that this is your final selection before adding to cart.",
+  quoteConfirmText: "Confirmation: Please review your selections below and tell us how to reach you. If you need to make any changes, click on the step.",
+  quoteDoneTitle: "Request received",
+  quoteDoneText: "Our design team will review your brief and reach out within 24 hours with a quote.",
+};
+
 export const defaultDigitalIllustrationText = {
   title: "Digital illustration",
   heading: "Digital Illustration",
@@ -370,6 +380,7 @@ export const defaultDigitalIllustrationText = {
 
 export const pageDefaults: Record<string, Record<string, unknown>> = {
   "digital-illustration": defaultDigitalIllustrationText,
+  "digital-product": defaultDigitalProductText,
   "product-page": defaultProductPageText,
   "our-story": defaultOurStory,
   ...defaultLegal,

@@ -150,6 +150,10 @@ const PAGE_FIELDS: Record<string, ContentField[]> = {
   faq: [text("heading", "Heading"), area("intro", "Intro")],
   blog: [text("listHeading", "Heading above the posts")],
   contact: [area("intro", "Text above the form"), text("ctaTitle", "Call to action heading"), text("ctaLineOne", "Call to action, first line"), text("ctaLineTwo", "Call to action, second line"), text("ctaButton", "Call to action button")],
+  "digital-product": [
+    area("enquiryText", "Text above Make Enquiry"), area("enquiryNote", "Note below Make Enquiry"), area("confirmText", "Review text, products with a price"), area("quoteConfirmText", "Review text, quote products"),
+    text("quoteDoneTitle", "Heading after a quote request"), area("quoteDoneText", "Text after a quote request"),
+  ],
   "digital-illustration": [
     text("heading", "Page heading"), area("intro", "Page intro"), text("chooseHeading", "Heading above the types"), area("chooseIntro", "Text above the types"),
     text("tourOneTitle", "First hint heading"), area("tourOneText", "First hint text"), text("tourTwoTitle", "Second hint heading"), area("tourTwoText", "Second hint text"),
@@ -170,7 +174,7 @@ const PAGE_FIELDS: Record<string, ContentField[]> = {
   ],
 };
 
-export const PAGE_KEYS = ["product-page", "digital-illustration", "home", "shop", "get-inspired", "faq", "blog", "contact", "site-details", "our-story", "privacy-policy", "shipping-policy", "terms-of-service"] as const;
+export const PAGE_KEYS = ["product-page", "digital-illustration", "digital-product", "home", "shop", "get-inspired", "faq", "blog", "contact", "site-details", "our-story", "privacy-policy", "shipping-policy", "terms-of-service"] as const;
 
 export const getCollection = (key: string) => CONTENT_COLLECTIONS.find((collection) => collection.key === key);
 

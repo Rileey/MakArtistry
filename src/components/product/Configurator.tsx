@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, Pencil, Share2, ShoppingCart } from "lucide-react";
+import { Check, Pencil, Share2, ShoppingCart } from "lucide-react";
 import type { CartCustomization, Product, ProductField } from "@/lib/types";
 import { computePrice, rulesMatch, validateConfiguration } from "@/lib/pricing";
 import { formatNaira } from "@/lib/data/products";
@@ -20,6 +20,7 @@ import {
   ToggleField,
   UploadField,
 } from "./fields";
+import { Accordion } from "./Accordion";
 import { IllustrationModal, type IllustrationConfig } from "./IllustrationModal";
 
 function FieldRenderer({
@@ -90,35 +91,6 @@ function FieldRenderer({
     default:
       return null;
   }
-}
-
-function Accordion({ title, children }: { title: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="border-t border-line">
-      <button
-        className="flex w-full items-center justify-between py-3.5 text-sm font-medium"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {title}
-        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.24 }}
-            className="overflow-hidden"
-          >
-            <div className="pb-4 text-sm leading-relaxed text-ink-soft">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
 }
 
 export function Configurator({ product }: { product: Product }) {
