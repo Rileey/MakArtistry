@@ -11,9 +11,7 @@ const HOUR = 3_600_000;
 export async function POST(request: Request) {
   const parsed = await parseJsonBody(request, reviewSchema);
   if (!parsed.data) return parsed.response;
-  const { productSlug, website, title, ...review } = parsed.data;
-  // Only bots fill the hidden field, so they get a normal reply and nothing is saved.
-  if (website) return NextResponse.json({ ok: true }, { status: 201 });
+  const { productSlug, title, ...review } = parsed.data;
 
   const ipHash = visitorHash(request);
   const recent = await prisma.productReview.count({ where: { ipHash, createdAt: { gt: new Date(Date.now() - HOUR) } } });

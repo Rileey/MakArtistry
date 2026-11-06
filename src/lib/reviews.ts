@@ -7,7 +7,6 @@ export const reviewSchema = z.object({
   body: z.string().trim().min(10).max(2000),
   authorName: z.string().trim().min(2).max(80),
   email: z.string().trim().toLowerCase().email().max(254),
-  website: z.string().max(200).optional(),
 });
 
 export type ReviewSummary = { average: number; count: number; distribution: [number, number, number, number, number] };

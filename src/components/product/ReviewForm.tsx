@@ -12,7 +12,6 @@ export function ReviewForm({ productSlug }: { productSlug: string }) {
   const [body, setBody] = useState("");
   const [authorName, setAuthorName] = useState("");
   const [email, setEmail] = useState("");
-  const [website, setWebsite] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -22,7 +21,7 @@ export function ReviewForm({ productSlug }: { productSlug: string }) {
     setState("sending");
     setProblem(null);
     try {
-      const response = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productSlug, rating, title, body, authorName, email, website }) });
+      const response = await fetch("/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productSlug, rating, title, body, authorName, email }) });
       if (response.ok) return setState("done");
       const data = (await response.json().catch(() => ({}))) as { error?: string; issues?: Record<string, string[]> };
       setProblem(data.issues ? "Please check your name, email and review. Reviews need at least 10 characters." : data.error ?? "Your review could not be sent. Please try again.");
@@ -55,8 +54,6 @@ export function ReviewForm({ productSlug }: { productSlug: string }) {
         <TextField field={{ id: "reviewEmail", type: "text", label: "Email" }} value={email} onChange={(value) => setEmail(value as string)} inputType="email" autoComplete="email" />
       </div>
       <p className="text-xs text-ink-muted">Your email is never shown. We use it to confirm purchases.</p>
-      {/* Hidden from people, so only bots fill it in. */}
-      <input type="text" name="website" value={website} onChange={(event) => setWebsite(event.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
       {problem && <p role="alert" className="text-sm text-red-600">{problem}</p>}
       <button disabled={state === "sending"} className="bg-mauve px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-mauve-hover disabled:opacity-60">
         {state === "sending" ? "Sending…" : "Submit review"}
