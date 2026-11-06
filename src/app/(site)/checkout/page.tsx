@@ -24,6 +24,7 @@ export default function CheckoutPage() {
     state: "Lagos",
   });
   const [state, setState] = useState<"idle" | "submitting" | "error">("idle");
+  const [problem, setProblem] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<{ orderNumber: string; total: number } | null>(null);
 
   function set(key: keyof typeof form, value: string) {
@@ -47,6 +48,9 @@ export default function CheckoutPage() {
         }),
       });
       if (!res.ok) {
+        // Stock and rate limit refusals have nothing to do with what was typed.
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setProblem(res.status === 409 || res.status === 429 ? body.error ?? null : null);
         setState("error");
         return;
       }
@@ -135,7 +139,7 @@ export default function CheckoutPage() {
 
           {state === "error" && (
             <p className="text-sm text-red-600" role="alert">
-              We couldn&apos;t place your order — please check your details and try again.
+              {problem ?? "We couldn’t place your order — please check your details and try again."}
             </p>
           )}
 

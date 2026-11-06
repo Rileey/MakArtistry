@@ -1,3 +1,4 @@
+import { MEDIA_BASE } from "@/lib/data/media";
 import type { ArticleDoc, BlockNode, InlineNode } from "@/lib/blog-body";
 import { PORTFOLIO_ITEMS } from "@/lib/data/portfolio";
 import { digitalDesignCards } from "@/lib/data/products";
@@ -15,35 +16,35 @@ const TESTIMONIALS_SOURCE = [
   {
     name: "Chisom",
     company: "Creative Director",
-    avatar: "/images/chisom.jpg",
+    avatar: `${MEDIA_BASE}/makartistry/site-content/chisom.jpg`,
     quote:
       "Mak Artistry transformed our event stationery into works of art. Every guest asked where we got them and the attention to detail is unmatched.",
   },
   {
     name: "Bukky",
     company: "Event Host",
-    avatar: "/images/Bukky.jpeg",
+    avatar: `${MEDIA_BASE}/makartistry/site-content/Bukky.jpeg`,
     quote:
       "From the first sketch to the final delivery, the team understood exactly what we wanted. The custom pieces became part of the memory.",
   },
   {
     name: "Ore",
     company: "Lifestyle Client",
-    avatar: "/images/Ore.jpeg",
+    avatar: `${MEDIA_BASE}/makartistry/site-content/Ore.jpeg`,
     quote:
       "Beautifully made, carefully packaged and very personal. The finished pieces felt thoughtful without ever feeling overdone.",
   },
   {
     name: "Harmony",
     company: "Harmony Luxe events - Event planning Company",
-    avatar: "/images/harmony.jpg",
+    avatar: `${MEDIA_BASE}/makartistry/site-content/harmony.jpg`,
     quote:
       "Their creative touches make every event feel unforgettable. We know we can count on them for those perfect details every single time.",
   },
   {
     name: "Julia",
     company: "Brand Client",
-    avatar: "/images/julia.png",
+    avatar: `${MEDIA_BASE}/makartistry/site-content/julia.png`,
     quote:
       "The team brought our brand story into every printed detail. It was refined, warm and exactly the kind of experience we wanted guests to remember.",
   },
@@ -114,17 +115,17 @@ const TEAM_SOURCE = [
   {
     name: "Julia Ilolo",
     role: "Production & Operations Manager",
-    image: "/images/julia.png",
+    image: `${MEDIA_BASE}/makartistry/site-content/julia.png`,
   },
   {
     name: "Ilemobola Kara",
     role: "Design & Content Strategist",
-    image: "/images/ile.png",
+    image: `${MEDIA_BASE}/makartistry/site-content/ile.png`,
   },
   {
     name: "Eloho Umolo",
     role: "Marketing Manager",
-    image: "/images/elogo.png",
+    image: `${MEDIA_BASE}/makartistry/products/elogo.png`,
   },
 ];
 
@@ -233,7 +234,7 @@ export const defaultOurStory = {
   statOneLabel: "Years of Experience",
   statTwoValue: "600+",
   statTwoLabel: "Happy Clients",
-  portrait: "/images/5C7A4470b.JPG",
+  portrait: `${MEDIA_BASE}/makartistry/site-content/5C7A4470b.JPG`,
   quoteLineOne: "Art isn't just for galleries.",
   quoteLineTwo: "It's for everyday life",
   quoteAuthor: "Kara Mosopefoluwa",
@@ -254,13 +255,13 @@ export const defaultValues: ValueItem[] = [
 
 // className keeps each logo's original sizing. New logos get a standard size.
 export const defaultClientLogos: ClientLogo[] = [
-  { id: "0", image: "/images/Samsung.png", alt: "Samsung", className: "h-8 md:h-10" },
-  { id: "1", image: "/images/uac.png", alt: "UAC", className: "h-12 md:h-14 grayscale" },
-  { id: "2", image: "/images/eugene.png", alt: "Eugene", className: "hidden h-5 md:block lg:h-6" },
-  { id: "3", image: "/images/Mangzcode.png", alt: "Mangzcode", className: "hidden h-14 md:block lg:h-20" },
-  { id: "4", image: "/images/deola.png", alt: "Deola", className: "h-12 md:h-14" },
-  { id: "5", image: "/images/sarani.png", alt: "Sarani", className: "hidden h-24 invert grayscale sm:block lg:h-44" },
-  { id: "6", image: "/images/Zph.png", alt: "ZPH", className: "hidden h-14 lg:block" },
+  { id: "0", image: `${MEDIA_BASE}/makartistry/site-content/Samsung.png`, alt: "Samsung", className: "h-8 md:h-10" },
+  { id: "1", image: `${MEDIA_BASE}/makartistry/site-content/uac.png`, alt: "UAC", className: "h-12 md:h-14 grayscale" },
+  { id: "2", image: `${MEDIA_BASE}/makartistry/site-content/eugene.png`, alt: "Eugene", className: "hidden h-5 md:block lg:h-6" },
+  { id: "3", image: `${MEDIA_BASE}/makartistry/site-content/Mangzcode.png`, alt: "Mangzcode", className: "hidden h-14 md:block lg:h-20" },
+  { id: "4", image: `${MEDIA_BASE}/makartistry/site-content/deola.png`, alt: "Deola", className: "h-12 md:h-14" },
+  { id: "5", image: `${MEDIA_BASE}/makartistry/site-content/sarani.png`, alt: "Sarani", className: "hidden h-24 invert grayscale sm:block lg:h-44" },
+  { id: "6", image: `${MEDIA_BASE}/makartistry/site-content/Zph.png`, alt: "ZPH", className: "hidden h-14 lg:block" },
 ];
 
 export const defaultHomeText = {

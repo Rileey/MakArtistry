@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LIMIT_MESSAGE } from "@/lib/rate-limit-message";
 import { Check } from "lucide-react";
 import {
   FloatingInput,
@@ -28,6 +29,7 @@ export function ContactForm() {
     subject: "",
     message: "",
   });
+  const [problem, setProblem] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "submitting" | "done" | "error">("idle");
 
   function set(key: keyof typeof form, value: string) {
@@ -43,6 +45,7 @@ export function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
+      setProblem(res.status === 429 ? LIMIT_MESSAGE : null);
       setState(res.ok ? "done" : "error");
     } catch {
       setState("error");
@@ -92,7 +95,7 @@ export function ContactForm() {
       </div>
       {state === "error" && (
         <p className="text-sm text-red-600" role="alert">
-          Something went wrong — please try again.
+          {problem ?? "Something went wrong — please try again."}
         </p>
       )}
       <div className="flex w-full flex-col items-center gap-2">

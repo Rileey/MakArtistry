@@ -1,3 +1,4 @@
+import { MEDIA_BASE } from "@/lib/data/media";
 import type { ArticleDoc } from "@/lib/blog-body";
 
 type BlogSection = {
@@ -38,7 +39,7 @@ export const hardcodedBlogCards = [
     title: "Your Imagination, Illustrated",
     category: "The Process",
     age: "3 months ago",
-    image: "/images/01JYDWN00NG7C5HBJ6H7JR3QE3.webp",
+    image: `${MEDIA_BASE}/makartistry/blog/01JYDWN00NG7C5HBJ6H7JR3QE3.webp`,
     excerpt: "A Look Inside Our Custom Digital illustration Process. We know ordering custom art can feel a little daunting, but we're here...",
   },
   {
@@ -46,12 +47,12 @@ export const hardcodedBlogCards = [
     title: "Beyond 'I Don't Like It'",
     category: "Let's Talk About It",
     age: "3 months ago",
-    image: "/images/01JYDVNQZMD73EBQTWP6HGSYZD.webp",
+    image: `${MEDIA_BASE}/makartistry/blog/01JYDVNQZMD73EBQTWP6HGSYZD.webp`,
     excerpt: "Feedback can shape the work when it is specific, thoughtful, and connected to the story you want the design to tell.",
   },
 ] as const;
 
-const author = { name: "Mosope Kara", image: "/images/5C7A4470b.JPG" };
+const author = { name: "Mosope Kara", image: `${MEDIA_BASE}/makartistry/site-content/5C7A4470b.JPG` };
 
 export const hardcodedBlogArticles: BlogArticle[] = [
   {
@@ -59,7 +60,7 @@ export const hardcodedBlogArticles: BlogArticle[] = [
     title: "Beyond 'I Don't Like It'",
     subtitle: "The Art Of Feedback",
     category: "Let's Talk About It",
-    image: "/images/01JYDVNQZMD73EBQTWP6HGSYZD.webp",
+    image: `${MEDIA_BASE}/makartistry/blog/01JYDVNQZMD73EBQTWP6HGSYZD.webp`,
     coverAlt: "A colorful Mak Artistry design composition",
     readTime: "4 min read",
     intro: "",
@@ -76,7 +77,7 @@ export const hardcodedBlogArticles: BlogArticle[] = [
     slug: "your-imagination-illustrated",
     title: "Your Imagination, Illustrated",
     category: "The Process",
-    image: "/images/01JYDWN00NG7C5HBJ6H7JR3QE3.webp",
+    image: `${MEDIA_BASE}/makartistry/blog/01JYDWN00NG7C5HBJ6H7JR3QE3.webp`,
     coverAlt: "A custom digital illustration by Mak Artistry",
     readTime: "7 min read",
     intro: "We know ordering custom art can feel a little daunting, but we're here to make the process as fun and seamless as possible. Think of us as your artistic partners!",
@@ -84,9 +85,9 @@ export const hardcodedBlogArticles: BlogArticle[] = [
     publishedLabel: "Published 3 months ago",
     sections: [
       { heading: "A Look Inside Our Custom Digital illustration Process", body: ["Let's walk through how we turn your spark of an idea into a finished masterpiece, with your input guiding us every step of the way."] },
-      { heading: "Your Vision, Our Blueprint: What We Need From You", body: ["The magic truly begins with you! The more information you share, the better we can capture the essence of what you're looking for."], image: "/images/6kYZqLQorMXLjQtiKZ7xSmc3b9QmpxeFMD4PT4NF.png", items: ["Good Quality Reference Images of Yourselves or Subjects: clear photos from different angles help us understand your features perfectly.", "Poses, Outfits & Overall Mood: tell us the expression, styling, accessories, and feeling you want to evoke.", "Color Theme/Palette: warm tones, cool tones, vibrant or muted; let us know your preferences.", "Any Other Information You'd Like Us to Know: a special memory, hidden detail, props, or the story behind the illustration."] },
-      { heading: "Bringing It to Life, Step by Step: Our Creation & Approval Process", body: ["Once we have your approved vision blueprint, we get to work bringing it to life, involving you at key stages to ensure we're perfectly aligned."], image: "/images/C2LNQqtFnfdujkhZbph7dZyNeCE0Gfh4oWXqxHtW.png", items: ["The Sketch Stage & Your Approval: we map out the core composition, character poses, and overall layout.", "Color Stage & Your Approval: we apply the base colors to each component and confirm the palette.", "Shading Stage & Your Approval: we add depth, light, mood, and detail.", "Final Touches & Your Final Approval: we refine the details and present the finished illustration."] },
-      { heading: "And that's pretty much it!", body: ["We love bringing your ideas to life through our custom digital illustrations. It's a fun, collaborative journey from that initial spark in your mind to a finished piece that's totally yours."], image: "/images/CEA4Rlem2kohlUqUWKow48XJXajtFIxXnWvCz40r.png" },
+      { heading: "Your Vision, Our Blueprint: What We Need From You", body: ["The magic truly begins with you! The more information you share, the better we can capture the essence of what you're looking for."], image: `${MEDIA_BASE}/makartistry/site-content/6kYZqLQorMXLjQtiKZ7xSmc3b9QmpxeFMD4PT4NF.png`, items: ["Good Quality Reference Images of Yourselves or Subjects: clear photos from different angles help us understand your features perfectly.", "Poses, Outfits & Overall Mood: tell us the expression, styling, accessories, and feeling you want to evoke.", "Color Theme/Palette: warm tones, cool tones, vibrant or muted; let us know your preferences.", "Any Other Information You'd Like Us to Know: a special memory, hidden detail, props, or the story behind the illustration."] },
+      { heading: "Bringing It to Life, Step by Step: Our Creation & Approval Process", body: ["Once we have your approved vision blueprint, we get to work bringing it to life, involving you at key stages to ensure we're perfectly aligned."], image: `${MEDIA_BASE}/makartistry/site-content/C2LNQqtFnfdujkhZbph7dZyNeCE0Gfh4oWXqxHtW.png`, items: ["The Sketch Stage & Your Approval: we map out the core composition, character poses, and overall layout.", "Color Stage & Your Approval: we apply the base colors to each component and confirm the palette.", "Shading Stage & Your Approval: we add depth, light, mood, and detail.", "Final Touches & Your Final Approval: we refine the details and present the finished illustration."] },
+      { heading: "And that's pretty much it!", body: ["We love bringing your ideas to life through our custom digital illustrations. It's a fun, collaborative journey from that initial spark in your mind to a finished piece that's totally yours."], image: `${MEDIA_BASE}/makartistry/site-content/CEA4Rlem2kohlUqUWKow48XJXajtFIxXnWvCz40r.png` },
     ],
   },
 ];

@@ -529,3 +529,11 @@ model NewsletterSubscription {
   email     String   @unique
   createdAt DateTime @default(now())
 }
+
+model RateLimit {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

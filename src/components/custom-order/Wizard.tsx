@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { LIMIT_MESSAGE } from "@/lib/rate-limit-message";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import {
   FloatingInput,
@@ -63,6 +64,7 @@ const cardCls = (selected: boolean) =>
   }`;
 
 export function CustomOrderWizard() {
+  const [problem, setProblem] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [intent, setIntent] = useState("");
   const [products, setProducts] = useState<string[]>([]);
@@ -135,6 +137,7 @@ export function CustomOrderWizard() {
         }),
       });
       if (!res.ok) {
+        setProblem(res.status === 429 ? LIMIT_MESSAGE : null);
         setState("error");
         return;
       }
@@ -347,7 +350,7 @@ export function CustomOrderWizard() {
                 </dl>
                 {state === "error" && (
                   <p className="mt-4 text-sm text-red-600" role="alert">
-                    Something went wrong — please try again.
+                    {problem ?? "Something went wrong — please try again."}
                   </p>
                 )}
               </>

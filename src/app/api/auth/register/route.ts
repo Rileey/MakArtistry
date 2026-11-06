@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { rateLimited } from "@/lib/rate-limit";
 
 const registrationSchema = z
   .object({
@@ -35,6 +36,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+
+  const limited = await rateLimited(request, "register");
+  if (limited) return limited;
 
   const exists = await prisma.user.findUnique({
     where: { email: parsed.data.email },

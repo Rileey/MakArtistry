@@ -1,7 +1,8 @@
 import { statSync } from "node:fs";
-import { extname, join } from "node:path";
+import { basename, extname, join } from "node:path";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { hardcodedBlogArticles, hardcodedBlogCards } from "../src/lib/data/blog";
+import { MEDIA_BASE } from "../src/lib/data/media";
 import { defaultClientLogos, defaultDigitalCards, defaultFaqs, defaultOurStory, defaultPortfolio, defaultTeam, defaultTestimonials, defaultValues, pageDefaults } from "../src/lib/data/content-defaults";
 import { products, shopCategories } from "../src/lib/data/products";
 import { defaultHeroSlides } from "../src/lib/data/site-content";
@@ -10,12 +11,11 @@ import { slugify } from "../src/lib/slug";
 
 // Moves the source-code catalogue into the database without changing what the site shows.
 // It only adds what is missing, so running it again never overwrites edits made in the admin.
-// Images stay in public/images until a storage provider is chosen.
 
 const prisma = new PrismaClient();
 
 const FOLDERS = { products: "makartistry/products", blog: "makartistry/blog", site: "makartistry/site-content" };
-const AUTHOR = { email: "mosope.kara@makartistry.invalid", name: "Mosope Kara", image: "/images/5C7A4470b.JPG" };
+const AUTHOR = { email: "mosope.kara@makartistry.invalid", name: "Mosope Kara", image: `${MEDIA_BASE}/makartistry/site-content/5C7A4470b.JPG` };
 const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml", ".gif": "image/gif" };
 
 // These match the defaults each page uses when it has no database header.
@@ -41,11 +41,16 @@ async function main() {
 
   const counts = await prisma.$transaction(async (tx) => {
     async function asset(path: string, folder: string, altText: string, size?: { width: number; height: number }) {
-      const providerKey = `legacy/local/${folder.split("/")[1]}${path}`;
+      // Records point at their own object, stored as <folder>/<file name>. SVGs stay in public/images because the bucket refuses them.
+      const stored = !path.endsWith(".svg");
+      const object = `${folder}/${basename(path)}`;
+      const providerKey = stored ? `supabase/${object}` : `legacy/local/${folder.split("/")[1]}${path}`;
+      const url = stored ? `${MEDIA_BASE}/${object}` : path;
       const existing = await tx.mediaAsset.findUnique({ where: { providerKey } });
       if (existing) return existing;
       created.images += 1;
-      return tx.mediaAsset.create({ data: { providerKey, url: path, secureUrl: path, kind: "IMAGE", mimeType: MIME[extname(path).toLowerCase()] ?? "image/webp", byteSize: statSync(join(process.cwd(), "public", path)).size, altText, folder, uploaderId: owner!.id, ...size } });
+      const byteSize = stored ? Number((await fetch(url, { method: "HEAD" })).headers.get("content-length")) || 0 : statSync(join(process.cwd(), "public", path)).size;
+      return tx.mediaAsset.create({ data: { providerKey, url, secureUrl: url, kind: "IMAGE", mimeType: MIME[extname(path).toLowerCase()] ?? "image/webp", byteSize, altText, folder, uploaderId: owner!.id, ...size } });
     }
 
     for (const [sortOrder, category] of shopCategories.entries()) {

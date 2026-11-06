@@ -47,4 +47,4 @@ Open http://localhost:3000.
   configurable product requires no new components.
 - The cart lives in `localStorage` (`CartContext`); checkout posts the raw configuration and the
   server recomputes every line price before persisting.
-- Original site imagery and fonts are reused from `public/images` and `public/fonts`.
+- Catalogue and content images live in the Supabase `media` bucket. `public/images` holds only the design images the code uses directly, and `public/fonts` holds the fonts.

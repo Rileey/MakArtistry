@@ -1,27 +1,30 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/request";
 import { getPublishedProducts } from "@/lib/repositories/products";
 import { computePrice, validateConfiguration } from "@/lib/pricing";
 import { attachCustomerUploads } from "@/lib/repositories/customer-uploads";
 import type { CartCustomization } from "@/lib/types";
 
+const MAX_CUSTOMIZATION_LENGTH = 20_000;
+
 const itemSchema = z.object({
   productSlug: z.string(),
   quantity: z.number().int().min(1).max(1000),
-  customization: z.record(z.string(), z.unknown()),
+  customization: z.record(z.string(), z.unknown()).refine((value) => JSON.stringify(value).length <= MAX_CUSTOMIZATION_LENGTH, "Those options are too long."),
 });
 
 const schema = z.object({
   email: z.string().email(),
   firstName: z.string().min(1).max(80),
   lastName: z.string().min(1).max(80),
-  phone: z.string().min(7).max(20),
+  phone: z.string().regex(/^\+?[\d\s()-]{7,20}$/),
   address: z.string().min(4).max(200),
   city: z.string().min(1).max(80),
   state: z.string().min(1).max(80),
-  items: z.array(itemSchema).min(1),
+  items: z.array(itemSchema).min(1).max(50),
 });
 
 const SHIPPING_FLAT = 2500;
@@ -29,6 +32,8 @@ const SHIPPING_FLAT = 2500;
 export async function POST(req: Request) {
   const parsed = await parseJsonBody(req, schema);
   if (!parsed.data) return parsed.response;
+  const limited = await rateLimited(req, "order");
+  if (limited) return limited;
 
   // Recompute every line server-side — never trust client prices.
   const lines: Array<{

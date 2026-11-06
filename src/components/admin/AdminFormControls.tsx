@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from "framer-motion";
 import { Check, TriangleAlert } from "lucide-react";
-import { createContext, use, useActionState, useEffect, useRef, useState } from "react";
+import { createContext, use, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import type { FormResult } from "@/lib/admin/form-action";
@@ -63,6 +63,11 @@ export function SubmitButton({ children, pendingLabel, savedLabel = "Saved", ...
   );
 }
 
+const noSubscription = () => () => {};
+
+// False in the server's HTML, true once the page's JavaScript has taken over.
+const usePageReady = () => useSyncExternalStore(noSubscription, () => true, () => false);
+
 type ConfirmButtonProps = ButtonProps & { confirmTitle: string; confirmText: string; confirmLabel?: string; pendingLabel?: string };
 
 // Only for actions that cannot be undone. Confirming clicks the real button again, so its form and formAction still submit.
@@ -73,13 +78,15 @@ export function ConfirmButton({ confirmTitle, confirmText, confirmLabel = "Delet
   const [confirmed, setConfirmed] = useState(false);
   const { pending } = useFormStatus();
   const busy = pending && confirmed;
+  // Before the page is ready a click would submit the form with no confirmation.
+  const ready = usePageReady();
 
   return (
     <>
       <button
         {...props}
         ref={button}
-        disabled={props.disabled || busy}
+        disabled={props.disabled || busy || !ready}
         aria-busy={busy || undefined}
         onClick={(event) => {
           if (approved.current) {

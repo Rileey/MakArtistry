@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { SiteDetails } from "@/lib/data/content-defaults";
 import Link from "next/link";
 import { useState } from "react";
+import { LIMIT_MESSAGE } from "@/lib/rate-limit-message";
 import {
   FacebookIcon,
   InstagramIcon,
@@ -41,6 +42,7 @@ export function Footer({ site }: { site: SiteDetails }) {
     { label: site.email, href: `mailto:${site.email}`, icon: FooterMailIcon },
   ];
   const [email, setEmail] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
 
   async function subscribe(e: React.FormEvent) {
@@ -53,6 +55,7 @@ export function Footer({ site }: { site: SiteDetails }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
+      setProblem(res.status === 429 ? LIMIT_MESSAGE : null);
       setState(res.ok ? "done" : "error");
     } catch {
       setState("error");
@@ -118,7 +121,7 @@ export function Footer({ site }: { site: SiteDetails }) {
                     </Link>
                   </p>
                   {state === "error" && (
-                    <p className="mt-2 text-xs text-red-300">Something went wrong. Please try again.</p>
+                    <p className="mt-2 text-xs text-red-300">{problem ?? "Something went wrong. Please try again."}</p>
                   )}
                 </div>
               </form>
