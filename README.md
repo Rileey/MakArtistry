@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mak Artistry — Web
 
-## Getting Started
+A recreation of the MAK Artistry website with a working e-commerce customizable product system.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router) + React 19 + TypeScript
+- **Tailwind CSS 4** with the original brand tokens (cream `#fff8f0`, charcoal `#222121`, mauve `#a5668b`)
+- **Chillax + Synonym** variable fonts (the original site's typefaces)
+- **Framer Motion** for dropdowns, reveals, the cart drawer, modal, and the Get Inspired slideshow
+- **Embla Carousel** for shop category rows
+- **Prisma + Supabase Postgres** for the catalogue, blog, site content, orders, quotes and staff accounts
+- **Supabase Storage** for media and private customer files
+- **Zod** validation on all API routes; prices are always recomputed server-side
+
+## Getting started
 
 ```bash
+npm install
+cp .env.example .env   # then fill in the values
+npx prisma migrate deploy
+npm run db:seed
+npm run storage:setup
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Key pages
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Route | Description |
+| --- | --- |
+| `/` | Homepage — hero, products, 4 steps, values, testimonials, FAQ preview, partners |
+| `/shop` | Editorial category rows with tab filters + Custom Order band + Digital Design |
+| `/shop/gift-box` | Simple product (size, quantity, customize toggle) |
+| `/shop/party-games-set` | Complex configurator (card design, swatches, min-3 game selection, custom illustration modal, dynamic pricing) |
+| `/shop/event-logo` | Service wizard (quote request, no cart) |
+| `/custom-order` | Get a Quote form + Exclusive Options |
+| `/contact` | Stylized map + radio-subject contact form |
+| `/get-inspired` | Layered blurred slideshow with client identity strip |
+| `/checkout` | Checkout without payment yet — creates real `Order` rows in Postgres |
 
-## Learn More
+## Architecture notes
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Product configurators are **schema-driven** (`src/lib/data/products.ts` defines fields,
+  visibility rules and pricing rules; `src/lib/pricing.ts` evaluates them). Adding a new
+  configurable product requires no new components.
+- The cart lives in `localStorage` (`CartContext`); checkout posts the raw configuration and the
+  server recomputes every line price before persisting.
+- Original site imagery and fonts are reused from `public/images` and `public/fonts`.

@@ -1,0 +1,29 @@
+import { notFound } from "next/navigation";
+import { AdminPageHeader, Panel, adminDangerButtonClass, adminPanelClass } from "@/components/admin/AdminUI";
+import { ConfirmButton } from "@/components/admin/AdminFormControls";
+import { ProductForm } from "@/components/admin/ProductForm";
+import { hasPermission, requirePermission } from "@/lib/auth/dal";
+import { prisma } from "@/lib/db";
+import { deleteProduct, saveProduct } from "../actions";
+
+export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const principal = await requirePermission("products.view");
+  const productId = (await params).id;
+  const [product, categories, media] = await Promise.all([prisma.product.findUnique({ where: { id: productId }, include: { images: { orderBy: { sortOrder: "asc" } } } }), prisma.productCategory.findMany({ where: { OR: [{ status: "ACTIVE" }, { products: { some: { id: productId } } }] }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }), prisma.mediaAsset.findMany({ where: { kind: "IMAGE", folder: "makartistry/products" }, orderBy: { createdAt: "desc" }, select: { id: true, altText: true, secureUrl: true } })]);
+  if (!product) notFound();
+  return (
+    <div>
+      <AdminPageHeader title={product.title} description={`/${product.slug}`} status={product.status} back={{ href: "/admin/products", label: "Products" }} secondaryAction={{ href: `/admin/products/${product.id}/preview`, label: "Preview" }} />
+      {hasPermission(principal, "products.update") ? <ProductForm action={saveProduct} categories={categories} media={media} product={{ ...product, fields: product.fields, pricingRules: product.pricingRules, details: product.details, relatedSlugs: product.relatedSlugs }} canPublish={hasPermission(principal, "products.publish")} canArchive={hasPermission(principal, "products.archive")} canManageCategories={hasPermission(principal, "categories.manage")} /> : <p className={`${adminPanelClass} p-6 text-sm text-ink-soft`}>You have read-only product access.</p>}
+      {hasPermission(principal, "products.delete") && product.status === "ARCHIVED" && (
+        <Panel title="Delete product" className="mt-6">
+          <form action={deleteProduct} className="flex flex-wrap items-center justify-between gap-3">
+            <input type="hidden" name="id" value={product.id} />
+            <p className="text-sm text-ink-soft">This cannot be undone. Products in order history cannot be deleted.</p>
+            <ConfirmButton message={`Permanently delete ${product.title}?`} className={adminDangerButtonClass}>Delete permanently</ConfirmButton>
+          </form>
+        </Panel>
+      )}
+    </div>
+  );
+}

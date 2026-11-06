@@ -1,0 +1,94 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { products, formatNaira } from "@/lib/data/products";
+import { getPublishedProduct } from "@/lib/repositories/products";
+import { getProductReviews } from "@/lib/repositories/reviews";
+import { Gallery } from "@/components/product/Gallery";
+import { Configurator } from "@/components/product/Configurator";
+import { ServiceWizard } from "@/components/product/ServiceWizard";
+import { DetailsTabs } from "@/components/product/DetailsTabs";
+import { RelatedProducts } from "@/components/product/RelatedProducts";
+import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { PublicEditLink } from "@/components/admin/PublicEditControls";
+
+export function generateStaticParams() {
+  return products.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getPublishedProduct(slug);
+  return { title: product?.title ?? "Product" };
+}
+
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const product = await getPublishedProduct(slug);
+  if (!product) notFound();
+  const reviews = await getProductReviews(slug);
+
+  const isWizard = product.layout === "wizard";
+  const isPanel = product.layout === "options-panel";
+
+  return (
+    <div className="relative">
+      <PublicEditLink
+        capability={product.adminEditHref?.includes("/new") ? "productsCreate" : "productsUpdate"}
+        href={product.adminEditHref ?? "/admin/products"}
+        label={`Edit ${product.title}`}
+        className="fixed right-5 top-24 md:right-8"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px] bg-[url('/images/bg-product.svg')] bg-top bg-no-repeat opacity-50"
+      />
+      <div className="mx-auto max-w-[1240px] px-5 py-10 md:px-8 lg:px-12">
+        <Breadcrumb
+          items={[
+            { label: "Shop", href: "/shop" },
+            { label: product.category, href: `/shop#${product.categorySlug}` },
+            { label: product.title },
+          ]}
+        />
+
+        {(isPanel || isWizard) && (
+          <header className="mt-6 max-w-2xl">
+            <h1 className="font-display text-4xl font-medium">{product.title}</h1>
+            <p className="mt-3 text-sm leading-relaxed text-ink-soft">{product.description}</p>
+          </header>
+        )}
+
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[47%_1fr] lg:gap-16">
+          <Gallery images={product.images} title={product.title} contain={isWizard} />
+
+          <div>
+            {!isPanel && !isWizard && (
+              <header className="mb-6">
+                <h1 className="font-display text-4xl font-medium">{product.title}</h1>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft">{product.description}</p>
+                {product.price != null && (
+                  <p className="mt-4 font-display text-2xl font-medium">
+                    {formatNaira(product.price)}
+                  </p>
+                )}
+                <hr className="mt-6 border-line" />
+              </header>
+            )}
+            {isWizard ? <ServiceWizard product={product} /> : <Configurator product={product} />}
+          </div>
+        </div>
+
+        <DetailsTabs product={product} reviews={reviews} />
+        <RelatedProducts slugs={product.related} />
+      </div>
+    </div>
+  );
+}

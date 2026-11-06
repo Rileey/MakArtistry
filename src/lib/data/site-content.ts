@@ -1,0 +1,5 @@
+export const defaultHeroSlides = [
+  { image: "/images/sec1a.png", alt: "Vibrant abstract painting with swirling blue and light pink hues on a canvas.", title: "Crafting memories", subtitle: "telling stories through everyday art", description: "Create digital designs and print art for your brand, event and lifestyle.", focalX: 50, focalY: 50, overlay: 52 },
+  { image: "/images/sec1b.png", alt: "Vibrant abstract painting with swirling red, yellow, and pink hues on a canvas.", title: "Printed with love", subtitle: "art that lives in your space", description: "From canvas to keepsakes, bring beautiful prints into every corner of your world.", focalX: 50, focalY: 50, overlay: 52 },
+  { image: "/images/default-slide-3.webp", alt: "Vibrant abstract painting with swirling blue and purple hues on a canvas.", title: "Made for moments", subtitle: "designs for every celebration", description: "Custom invitations and gifts crafted to make your occasion unforgettable.", focalX: 50, focalY: 50, overlay: 52 },
+];

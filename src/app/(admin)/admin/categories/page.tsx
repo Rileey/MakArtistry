@@ -1,0 +1,77 @@
+import { ChevronDown } from "lucide-react";
+import { AdminPageHeader, Panel, StatusPill, adminButtonClass, adminInputClass, adminLabelClass, adminPanelClass } from "@/components/admin/AdminUI";
+import { SubmitButton } from "@/components/admin/AdminFormControls";
+import { CategoryTabsInput } from "@/components/admin/CategoryTabsInput";
+import { requirePermission } from "@/lib/auth/dal";
+import { prisma } from "@/lib/db";
+import { saveCategory } from "./actions";
+
+const field = `mt-1.5 ${adminInputClass}`;
+
+export default async function CategoriesPage() {
+  await requirePermission("categories.manage");
+  const categories = await prisma.productCategory.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { products: true } } } });
+  return (
+    <div>
+      <AdminPageHeader title="Categories" description="Storefront sections and the tabs shown inside them." />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <section className="space-y-3">
+          {categories.map((category) => (
+            <details key={category.id} className={`admin-disclosure ${adminPanelClass}`}>
+              <summary className="flex items-center justify-between gap-3 px-5 py-3.5">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{category.name}</span>
+                  <span className="block text-[13px] text-ink-soft">{category._count.products} {category._count.products === 1 ? "product" : "products"}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-3">
+                  <StatusPill status={category.status} />
+                  <ChevronDown className="admin-chevron size-4 text-ink-soft" aria-hidden="true" />
+                </span>
+              </summary>
+              <form action={saveCategory} className="border-t border-line p-5">
+                <input type="hidden" name="id" value={category.id} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className={adminLabelClass}>Name<input name="name" defaultValue={category.name} required className={field} /></label>
+                  <label className={adminLabelClass}>Slug<input name="slug" defaultValue={category.slug} required className={field} /></label>
+                  <div className="sm:col-span-2">
+                    <CategoryTabsInput labelClassName={adminLabelClass} initialTabs={Array.isArray(category.tabs) ? category.tabs.filter((tab): tab is string => typeof tab === "string") : ["All"]} />
+                  </div>
+                  <label className={adminLabelClass}>Card layout
+                    <select name="variant" defaultValue={category.variant} className={field}>
+                      <option value="editorial">Editorial</option>
+                      <option value="commerce">Commerce</option>
+                    </select>
+                  </label>
+                  <label className={adminLabelClass}>Status
+                    <select name="status" defaultValue={category.status} className={field}>
+                      <option value="ACTIVE">Active</option>
+                      <option value="ARCHIVED">Archived</option>
+                    </select>
+                  </label>
+                </div>
+                <SubmitButton className={`mt-4 ${adminButtonClass}`}>Save category</SubmitButton>
+              </form>
+            </details>
+          ))}
+        </section>
+        <aside className="lg:sticky lg:top-6 lg:h-fit">
+          <Panel title="New category">
+            <form action={saveCategory} className="space-y-4">
+              <input type="hidden" name="status" value="ACTIVE" />
+              <label className={adminLabelClass}>Name<input name="name" required className={field} /></label>
+              <label className={adminLabelClass}>Slug<input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" className={field} /></label>
+              <CategoryTabsInput labelClassName={adminLabelClass} />
+              <label className={adminLabelClass}>Card layout
+                <select name="variant" className={field}>
+                  <option value="editorial">Editorial</option>
+                  <option value="commerce">Commerce</option>
+                </select>
+              </label>
+              <SubmitButton className={adminButtonClass} pendingLabel="Creating…">Create category</SubmitButton>
+            </form>
+          </Panel>
+        </aside>
+      </div>
+    </div>
+  );
+}
