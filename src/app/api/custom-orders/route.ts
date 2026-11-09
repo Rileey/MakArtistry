@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { rateLimited } from "@/lib/rate-limit";
 import { parseJsonBody } from "@/lib/request";
 import { attachCustomerUploads } from "@/lib/repositories/customer-uploads";
+import { briefItemsSchema, summarizeBrief } from "@/lib/custom-order";
 
 const schema = z.object({
   firstName: z.string().min(1).max(80),
@@ -15,6 +16,7 @@ const schema = z.object({
   quantityRange: z.string().min(1).max(40),
   message: z.string().min(1).max(4000),
   uploads: z.array(z.string().max(400)).max(10).optional(),
+  items: briefItemsSchema.optional(),
 });
 
 export async function POST(req: Request) {
@@ -23,10 +25,12 @@ export async function POST(req: Request) {
   const limited = await rateLimited(req, "customOrder");
   if (limited) return limited;
   const requestNumber = `MAK-Q${Date.now().toString(36).toUpperCase()}`;
-  const { uploads, ...details } = parsed.data;
+  const { uploads, items, ...details } = parsed.data;
+  // With a brief per product, the summary is worked out here rather than trusted from the browser.
+  const summary = items ? summarizeBrief(items) : {};
   const created = await prisma.$transaction(async (tx) => {
-    const request = await tx.customOrderRequest.create({ data: { ...details, requestNumber } });
-    await attachCustomerUploads(tx, uploads, { customOrderRequestId: request.id });
+    const request = await tx.customOrderRequest.create({ data: { ...details, ...summary, items, requestNumber } });
+    await attachCustomerUploads(tx, [uploads, items], { customOrderRequestId: request.id });
     return request;
   });
   return NextResponse.json({ requestNumber: created.requestNumber }, { status: 201 });

@@ -494,6 +494,8 @@ model CustomOrderRequest {
   hasDesign     String
   quantityRange String
   message       String
+  // One brief per product: design, quantity, reference file or link, and notes.
+  items         Json?
   status        String   @default("NEW")
   adminNotes    String?
   isRead        Boolean  @default(false)

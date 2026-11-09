@@ -7,6 +7,8 @@ import { CUSTOM_ORDER_TRANSITIONS } from "@/lib/admin/workflows";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
 import { prisma } from "@/lib/db";
 import { customerFilesFor } from "@/lib/repositories/customer-uploads";
+import { readBrief } from "@/lib/custom-order";
+import { stripUploadTokens, uploadIdsIn } from "@/lib/customer-uploads";
 import { updateCustomOrder } from "../../operations";
 
 export default async function CustomOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -15,6 +17,7 @@ export default async function CustomOrderDetailPage({ params }: { params: Promis
   if (!request) notFound();
   const canUpdate = hasPermission(principal, "custom_orders.update");
   const files = await customerFilesFor({ customOrderRequestId: request.id });
+  const brief = readBrief(request.items);
   const nextStatuses = CUSTOM_ORDER_TRANSITIONS[request.status] ?? [request.status];
   return (
     <div>
@@ -25,13 +28,31 @@ export default async function CustomOrderDetailPage({ params }: { params: Promis
             <p className="whitespace-pre-wrap text-sm leading-6">{request.message}</p>
           </Panel>
           <CustomerFiles files={files} />
-          <Panel title="Details">
-            <DefinitionList rows={[
-              { label: "Product", value: request.productType },
-              { label: "Quantity", value: request.quantityRange },
-              { label: "Has a design", value: request.hasDesign },
-            ]} />
-          </Panel>
+          {brief.length > 0 ? brief.map((item) => {
+            const file = item.referenceFile ? files.find(({ id }) => id === uploadIdsIn(item.referenceFile)[0]) : undefined;
+            return (
+              <Panel key={item.product} title={item.product}>
+                <DefinitionList rows={[
+                  { label: "Has a design", value: item.hasDesign },
+                  { label: "Quantity", value: item.quantityRange },
+                  { label: "Reference", value: item.referenceLink
+                    ? <a href={item.referenceLink} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-mauve-deep hover:underline">{item.referenceLink}</a>
+                    : item.referenceFile
+                      ? (file?.url ? <a href={file.url} target="_blank" rel="noopener noreferrer" className="text-mauve-deep hover:underline">{file.fileName}</a> : stripUploadTokens(item.referenceFile))
+                      : "None" },
+                  { label: "Anything else", value: item.notes ? <span className="whitespace-pre-wrap">{item.notes}</span> : "Nothing added" },
+                ]} />
+              </Panel>
+            );
+          }) : (
+            <Panel title="Details">
+              <DefinitionList rows={[
+                { label: "Product", value: request.productType },
+                { label: "Quantity", value: request.quantityRange },
+                { label: "Has a design", value: request.hasDesign },
+              ]} />
+            </Panel>
+          )}
         </div>
         <div className="space-y-6">
           <Panel title="Customer">

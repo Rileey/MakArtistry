@@ -3,7 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { LIMIT_MESSAGE } from "@/lib/rate-limit-message";
+import { CUSTOM_PRODUCTS, summarizeBrief } from "@/lib/custom-order";
+import { stripUploadTokens } from "@/lib/customer-uploads";
+import { ProductBrief, draftProblems, emptyDraft, toBriefItem, type BriefDraft } from "./ProductBrief";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import {
   FloatingInput,
@@ -38,17 +42,6 @@ const INTENTS = [
   },
 ];
 
-const PRODUCTS = [
-  "Boxes & Packaging",
-  "Cards & Prints",
-  "Journals",
-  "Digital Design",
-  "Illustrations",
-  "Something else",
-];
-
-const DESIGN_OPTIONS = ["Yes, ready to print", "Yes, but needs refining", "No, I need a design"];
-const QUANTITY_OPTIONS = ["1 – 10", "11 – 50", "51 – 100", "101 – 500", "500+"];
 const TIMELINE_OPTIONS = ["Flexible", "Within a month", "2 – 4 weeks", "As soon as possible"];
 
 const STEPS = [
@@ -68,8 +61,8 @@ export function CustomOrderWizard() {
   const [step, setStep] = useState(0);
   const [intent, setIntent] = useState("");
   const [products, setProducts] = useState<string[]>([]);
-  const [hasDesign, setHasDesign] = useState("");
-  const [quantity, setQuantity] = useState("");
+  // A product switched off keeps its answers, so switching it back on restores them.
+  const [drafts, setDrafts] = useState<Record<string, BriefDraft>>({});
   const [contact, setContact] = useState({
     firstName: "",
     lastName: "",
@@ -92,9 +85,17 @@ export function CustomOrderWizard() {
     );
   }
 
+  function updateDraft(product: string, patch: Partial<BriefDraft>) {
+    setDrafts((all) => ({ ...all, [product]: { ...(all[product] ?? emptyDraft), ...patch } }));
+  }
+
+  // Shown in the order of the cards, whatever order they were picked in.
+  const chosen = CUSTOM_PRODUCTS.filter((product) => products.includes(product));
+  const draftFor = (product: string) => drafts[product] ?? emptyDraft;
+  const briefProblems = chosen.flatMap((product) => draftProblems(product, draftFor(product)));
   const stepValid = [
     intent !== "",
-    products.length > 0 && hasDesign !== "" && quantity !== "",
+    chosen.length > 0 && briefProblems.length === 0,
     contact.firstName !== "" &&
       contact.lastName !== "" &&
       /.+@.+\..+/.test(contact.email) &&
@@ -104,17 +105,14 @@ export function CustomOrderWizard() {
 
   const hints = [
     ["Please select a project intent."],
-    [
-      products.length === 0 ? "Please select at least one product." : null,
-      hasDesign === "" ? "Please tell us about your design." : null,
-      quantity === "" ? "Please choose a quantity range." : null,
-    ].filter(Boolean) as string[],
+    chosen.length === 0 ? ["Please select at least one product."] : briefProblems,
     ["Please fill in your name, email and project description."],
     [],
   ][step];
 
   async function submit() {
     setState("submitting");
+    const items = chosen.map((product) => toBriefItem(product, draftFor(product)));
     try {
       const res = await fetch("/api/custom-orders", {
         method: "POST",
@@ -124,9 +122,9 @@ export function CustomOrderWizard() {
           lastName: contact.lastName,
           email: contact.email,
           companyName: contact.companyName || undefined,
-          productType: `${INTENTS.find((i) => i.key === intent)?.title ?? intent}: ${products.join(", ")}`,
-          hasDesign,
-          quantityRange: quantity,
+          productType: `${INTENTS.find((i) => i.key === intent)?.title ?? intent}: ${chosen.join(", ")}`,
+          ...summarizeBrief(items),
+          items,
           message: [
             contact.description,
             contact.phone && `Phone: ${contact.phone}`,
@@ -269,8 +267,8 @@ export function CustomOrderWizard() {
                 <h3 className="mb-4 font-display text-lg font-[450] tracking-tight text-ink">
                   What would you like us to create?
                 </h3>
-                <div className="mb-10 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  {PRODUCTS.map((product) => (
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  {CUSTOM_PRODUCTS.map((product) => (
                     <button
                       key={product}
                       type="button"
@@ -282,21 +280,12 @@ export function CustomOrderWizard() {
                     </button>
                   ))}
                 </div>
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <FloatingSelect
-                    id="hasDesign"
-                    label="Do you have a design already?"
-                    value={hasDesign}
-                    onChange={setHasDesign}
-                    options={DESIGN_OPTIONS}
-                  />
-                  <FloatingSelect
-                    id="quantity"
-                    label="Quantity range"
-                    value={quantity}
-                    onChange={setQuantity}
-                    options={QUANTITY_OPTIONS}
-                  />
+                <div className="mt-10 space-y-10 empty:mt-0">
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {chosen.map((product) => (
+                      <ProductBrief key={product} product={product} draft={draftFor(product)} onChange={(patch) => updateDraft(product, patch)} />
+                    ))}
+                  </AnimatePresence>
                 </div>
               </>
             )}
@@ -332,9 +321,6 @@ export function CustomOrderWizard() {
                 <dl className="divide-y divide-ink/10 text-sm">
                   {[
                     ["Project", INTENTS.find((i) => i.key === intent)?.title ?? "—"],
-                    ["Products", products.join(", ") || "—"],
-                    ["Design", hasDesign || "—"],
-                    ["Quantity", quantity || "—"],
                     ["Name", `${contact.firstName} ${contact.lastName}`.trim() || "—"],
                     ["Email", contact.email || "—"],
                     ["Phone", contact.phone || "—"],
@@ -348,6 +334,27 @@ export function CustomOrderWizard() {
                     </div>
                   ))}
                 </dl>
+                {chosen.map((product) => {
+                  const item = toBriefItem(product, draftFor(product));
+                  return (
+                    <section key={product} className="mt-8">
+                      <h4 className="font-display text-base font-[450] text-ink">{product}</h4>
+                      <dl className="mt-2 divide-y divide-ink/10 text-sm">
+                        {[
+                          ["Design", item.hasDesign],
+                          ["Quantity", item.quantityRange],
+                          ["Reference", item.referenceFile ? stripUploadTokens(item.referenceFile) : item.referenceLink ?? "—"],
+                          ["Anything else", item.notes ?? "—"],
+                        ].map(([label, value]) => (
+                          <div key={label} className="flex gap-4 py-2.5">
+                            <dt className="w-28 shrink-0 text-ink/60">{label}</dt>
+                            <dd className="min-w-0 whitespace-pre-wrap break-words text-ink">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  );
+                })}
                 {state === "error" && (
                   <p className="mt-4 text-sm text-red-600" role="alert">
                     {problem ?? "Something went wrong — please try again."}

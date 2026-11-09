@@ -94,7 +94,8 @@ export function FloatingTextarea({
   value,
   onChange,
   rows = 5,
-}: Omit<FieldProps, "type" | "autoComplete" | "autoFocus"> & { rows?: number }) {
+  required = true,
+}: Omit<FieldProps, "type" | "autoComplete" | "autoFocus"> & { rows?: number; required?: boolean }) {
   return (
     <div className="group relative z-0 mb-5 w-full">
       <textarea
@@ -104,7 +105,7 @@ export function FloatingTextarea({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder=" "
-        required
+        required={required}
         className={`${inputCls} resize-none`}
       />
       <label htmlFor={id} className={labelCls}>
