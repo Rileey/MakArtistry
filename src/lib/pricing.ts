@@ -4,6 +4,8 @@ import type {
   VisibilityRule,
 } from "./types";
 import { isProductAvailable, productAvailableQuantity } from "./inventory";
+import { colourConfigProblem } from "./colours";
+import { referenceConfigProblem } from "./reference";
 
 function ruleMatches(rule: VisibilityRule, config: CartCustomization): boolean {
   const v = config[rule.fieldId];
@@ -117,5 +119,9 @@ export function validateConfiguration(
       issues.push({ fieldId: field.id, message: `Invalid option for ${field.label}` });
     }
   }
+  const referenceProblem = referenceConfigProblem(config);
+  if (referenceProblem) issues.push({ fieldId: "references", message: referenceProblem });
+  const colourProblem = colourConfigProblem(config.color);
+  if (colourProblem) issues.push({ fieldId: "color", message: colourProblem });
   return issues;
 }

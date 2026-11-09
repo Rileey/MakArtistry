@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { AdminPageHeader, DefinitionList, Panel, adminButtonClass, adminInputClass, adminLabelClass } from "@/components/admin/AdminUI";
 import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { CustomerFiles } from "@/components/admin/CustomerFiles";
+import { ColourCodes } from "@/components/admin/ColourCodes";
+import { LinkedText } from "@/components/admin/LinkedText";
 import { formatDateTime, formatNaira, formatStatus, parseCustomization } from "@/lib/admin/format";
 import { ORDER_TRANSITIONS } from "@/lib/admin/workflows";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
+import { isColourList } from "@/lib/colours";
 import { prisma } from "@/lib/db";
 import { customerFilesFor } from "@/lib/repositories/customer-uploads";
 import { updateOrder } from "../../operations";
@@ -38,7 +41,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                     <p className="text-[13px] text-ink-soft">{item.quantity} × {formatNaira(item.unitPrice)}</p>
                     {choices.length > 0 && (
                       <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-                        {choices.map(({ label, value }) => <div key={label} className="flex gap-1.5"><dt className="text-ink-soft">{label}</dt><dd>{value}</dd></div>)}
+                        {choices.map(({ label, value }) => <div key={label} className="flex gap-1.5"><dt className="text-ink-soft">{label}</dt><dd className="min-w-0">{isColourList(value) ? <ColourCodes value={value} /> : <LinkedText text={value} />}</dd></div>)}
                       </dl>
                     )}
                   </div>

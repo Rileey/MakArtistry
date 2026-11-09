@@ -6,9 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/components/cart/CartContext";
-import { QuantityField, TextareaField, UploadField } from "@/components/product/fields";
+import { QuantityField, ReferenceField, TextareaField } from "@/components/product/fields";
 import { formatNaira } from "@/lib/data/products";
 import { illustrationChoice } from "@/lib/illustration";
+import { emptyReferenceChoice, hasReference, referenceEntries, referenceReady, type ReferenceChoice } from "@/lib/reference";
 import { computePrice, validateConfiguration } from "@/lib/pricing";
 import type { CartCustomization, Product, ProductField } from "@/lib/types";
 import { CancelCustomizationDialog, ExamplesDialog } from "./IllustrationDialogs";
@@ -35,8 +36,8 @@ export function IllustrationCustomizer({ product, text }: { product: Product; te
   const [quantity, setQuantity] = useState(quantityField?.min ?? 1);
   const [people, setPeople] = useState("");
   const [purpose, setPurpose] = useState("");
-  const [references, setReferences] = useState<string[][]>([]);
-  const [colour, setColour] = useState("");
+  const [references, setReferences] = useState<ReferenceChoice[]>([]);
+  const [colours, setColours] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [terms, setTerms] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -52,22 +53,24 @@ export function IllustrationCustomizer({ product, text }: { product: Product; te
 
   const customization = useMemo(() => {
     const built: CartCustomization = { quantity, [choice?.id ?? "people"]: people, purpose: purpose.trim(), terms };
-    if (colour) built.color = colour;
+    if (colours.length) built.color = [...new Set(colours)];
     if (notes.trim()) built.notes = notes.trim();
-    references.slice(0, quantity).forEach((files, index) => { if (files?.length) built[`references-${index + 1}`] = files; });
+    references.slice(0, quantity).forEach((choice, index) => Object.assign(built, referenceEntries(choice, `-${index + 1}`)));
     return built;
-  }, [choice?.id, colour, notes, people, purpose, quantity, references, terms]);
+  }, [choice?.id, colours, notes, people, purpose, quantity, references, terms]);
 
   const picked = choice?.options?.find(({ value }) => value === people);
   const examples = [text.exampleOne, text.exampleTwo, text.exampleThree].filter(Boolean);
-  const hasEntries = Boolean(people || purpose.trim() || notes.trim() || colour || references.some((files) => files?.length));
+  const hasEntries = Boolean(people || purpose.trim() || notes.trim() || colours.length || references.some(hasReference));
 
   const summaries = [
     picked && `${picked.label}${quantity > 1 ? ` × ${quantity}` : ""}`,
     textSummary(purpose),
-    detailsSummary(colour, notes),
+    detailsSummary(colours, notes),
   ];
   const stepTitles = [text.stepOne, text.stepTwo, text.stepThree];
+  const referencesLabel = field("references")?.label ?? "Upload reference images for your illustration.";
+  const referencesReady = references.slice(0, quantity).every(referenceReady);
 
   function close(trigger: HTMLElement) {
     if (hasEntries) setDialog({ kind: "cancel", trigger });
@@ -122,13 +125,15 @@ export function IllustrationCustomizer({ product, text }: { product: Product; te
     <div key="design" className="space-y-5">
       <TextareaField field={field("purpose") ?? { id: "purpose", type: "textarea", label: "What's the purpose or nature of your design?" }} value={purpose} onChange={(value) => setPurpose(value as string)} />
       <div className="space-y-3">
-        <p className="text-sm font-medium">{field("references")?.label ?? "Upload reference images for your illustration."}</p>
+        <p className="text-sm font-medium" aria-hidden={quantity === 1 || undefined}>{referencesLabel}</p>
         {Array.from({ length: quantity }, (_, index) => (
-          <UploadField
+          <ReferenceField
             key={index}
-            field={{ id: `references-${index + 1}`, type: "upload", label: quantity > 1 ? `Illustration ${index + 1}` : "" }}
-            value={references[index] ?? []}
-            onChange={(value) => setReferences((current) => { const next = [...current]; next[index] = value as string[]; return next; })}
+            id={`references-${index + 1}`}
+            label={quantity > 1 ? `Illustration ${index + 1}` : referencesLabel}
+            hideLabel={quantity === 1}
+            value={references[index] ?? emptyReferenceChoice}
+            onChange={(choice) => setReferences((current) => { const next = [...current]; next[index] = choice; return next; })}
           />
         ))}
         {examples.length > 0 && (
@@ -140,11 +145,11 @@ export function IllustrationCustomizer({ product, text }: { product: Product; te
       </div>
       <div className="flex justify-between gap-3">
         <button type="button" onClick={() => setStep(0)} className={outlineButton}><ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />Previous</button>
-        <button type="button" disabled={!purpose.trim()} onClick={() => setStep(2)} className={solidButton}>Next<ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
+        <button type="button" disabled={!purpose.trim() || !referencesReady} onClick={() => setStep(2)} className={solidButton}>Next<ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
       </div>
     </div>,
     <div key="details" className="space-y-5">
-      <ColourChoice label={field("color")?.label ?? "Preferred Color (Optional):"} value={colour} onChange={setColour} />
+      <ColourChoice label={field("color")?.label ?? "Preferred Color (Optional):"} value={colours} onChange={setColours} />
       <TextareaField field={field("notes") ?? { id: "notes", type: "textarea", label: "Any additional details you'd like us to know?" }} value={notes} onChange={(value) => setNotes(value as string)} />
       <TermsCheck checked={terms} onChange={setTerms} />
       <div className="flex justify-between gap-3">

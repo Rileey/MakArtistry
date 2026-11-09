@@ -12,7 +12,8 @@ import { validateConfiguration } from "@/lib/pricing";
 import { LIMIT_MESSAGE } from "@/lib/rate-limit-message";
 import type { CartCustomization, Product, ProductField } from "@/lib/types";
 import { Accordion } from "./Accordion";
-import { TextField, TextareaField, UploadField } from "./fields";
+import { describeReference, emptyReferenceChoice, hasReference, referenceEntries, referenceReady, type ReferenceChoice } from "@/lib/reference";
+import { ReferenceField, TextField, TextareaField } from "./fields";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REVIEW = 2;
@@ -31,8 +32,8 @@ export function DigitalProductPanel({ product, text }: { product: Product; text:
   const [started, setStarted] = useState(!quote);
   const [step, setStep] = useState(0);
   const [purpose, setPurpose] = useState("");
-  const [references, setReferences] = useState<string[]>([]);
-  const [colour, setColour] = useState("");
+  const [reference, setReference] = useState<ReferenceChoice>(emptyReferenceChoice);
+  const [colours, setColours] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -44,14 +45,13 @@ export function DigitalProductPanel({ product, text }: { product: Product; text:
 
   const customization = useMemo(() => {
     const built: CartCustomization = { purpose: purpose.trim() };
-    if (colour) built.color = colour;
+    if (colours.length) built.color = [...new Set(colours)];
     if (notes.trim()) built.notes = notes.trim();
-    if (references.length) built.references = references;
-    return built;
-  }, [colour, notes, purpose, references]);
+    return { ...built, ...referenceEntries(reference) };
+  }, [colours, notes, purpose, reference]);
 
   const stepTitles = [`Define Your ${product.title}`, `Customize your ${product.title}`];
-  const summaries = [textSummary(purpose), detailsSummary(colour, notes)];
+  const summaries = [textSummary(purpose), detailsSummary(colours, notes)];
   const examples = [text.exampleOne, text.exampleTwo, text.exampleThree].filter(Boolean);
   const emailValid = EMAIL_PATTERN.test(email.trim());
   const contactReady = firstName.trim() !== "" && lastName.trim() !== "" && emailValid;
@@ -59,8 +59,8 @@ export function DigitalProductPanel({ product, text }: { product: Product; text:
   function startOver() {
     setStep(0);
     setPurpose("");
-    setReferences([]);
-    setColour("");
+    setReference(emptyReferenceChoice);
+    setColours([]);
     setNotes("");
     setBusy(false);
   }
@@ -94,10 +94,10 @@ export function DigitalProductPanel({ product, text }: { product: Product; text:
           lastName: lastName.trim(),
           email: email.trim(),
           productType: product.title,
-          hasDesign: references.length > 0 ? "Draft design available" : "Need design services",
+          hasDesign: hasReference(reference) ? "Draft design available" : "Need design services",
           quantityRange: "Service",
-          message: `Brief: ${purpose.trim()}\nColour: ${colour || "No preference"}\nNotes: ${notes.trim()}\nReferences: ${references.map(stripUploadTokens).join(", ") || "None"}`,
-          uploads: references,
+          message: `Brief: ${purpose.trim()}\nColours: ${colours.join(", ") || "No preference"}\nNotes: ${notes.trim()}\nReferences: ${describeReference(reference, stripUploadTokens)}`,
+          uploads: reference.mode === "file" ? reference.files : [],
         }),
       });
       if (response.ok) return setRequested(true);
@@ -136,7 +136,7 @@ export function DigitalProductPanel({ product, text }: { product: Product; text:
   const stepBodies = [
     <div key="define" className="space-y-5">
       <TextareaField field={field("purpose") ?? { id: "purpose", type: "textarea", label: "What's the purpose or nature of your design?" }} value={purpose} onChange={(value) => setPurpose(value as string)} />
-      <UploadField field={field("references") ?? { id: "references", type: "upload", label: "Upload reference images (optional)." }} value={references} onChange={(value) => setReferences(value as string[])} />
+      <ReferenceField id="references" label={field("references")?.label ?? "Upload reference images (optional)."} value={reference} onChange={setReference} />
       {examples.length > 0 && (
         <button type="button" onClick={(event) => setExamplesTrigger(event.currentTarget)} className="flex items-center gap-1.5 text-left text-xs text-ink-soft underline">
           <Info className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -144,11 +144,11 @@ export function DigitalProductPanel({ product, text }: { product: Product; text:
         </button>
       )}
       <div className="flex justify-end">
-        <button type="button" disabled={!purpose.trim()} onClick={() => setStep(1)} className={solidButton}>Next<ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
+        <button type="button" disabled={!purpose.trim() || !referenceReady(reference)} onClick={() => setStep(1)} className={solidButton}>Next<ArrowRight className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
       </div>
     </div>,
     <div key="customize" className="space-y-5">
-      <ColourChoice label={field("color")?.label ?? "Color Preference (Optional):"} value={colour} onChange={setColour} />
+      <ColourChoice label={field("color")?.label ?? "Color Preference (Optional):"} value={colours} onChange={setColours} />
       <TextareaField field={field("notes") ?? { id: "notes", type: "textarea", label: "Any additional details you'd like us to know?" }} value={notes} onChange={(value) => setNotes(value as string)} />
       <div className="flex justify-between gap-3">
         <button type="button" onClick={() => setStep(0)} className={outlineButton}><ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />Previous</button>

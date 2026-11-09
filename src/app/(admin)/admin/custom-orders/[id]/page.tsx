@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AdminPageHeader, DefinitionList, Panel, adminButtonClass, adminInputClass, adminLabelClass } from "@/components/admin/AdminUI";
 import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { CustomerFiles } from "@/components/admin/CustomerFiles";
+import { LinkedText } from "@/components/admin/LinkedText";
 import { formatDateTime, formatStatus } from "@/lib/admin/format";
 import { CUSTOM_ORDER_TRANSITIONS } from "@/lib/admin/workflows";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
@@ -25,7 +26,7 @@ export default async function CustomOrderDetailPage({ params }: { params: Promis
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <Panel title="Brief">
-            <p className="whitespace-pre-wrap text-sm leading-6">{request.message}</p>
+            <p className="whitespace-pre-wrap text-sm leading-6"><LinkedText text={request.message} /></p>
           </Panel>
           <CustomerFiles files={files} />
           {brief.length > 0 ? brief.map((item) => {

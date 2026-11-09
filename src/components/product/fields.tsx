@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { CUSTOMER_UPLOAD_MAX_FILES, stripUploadTokens } from "@/lib/customer-uploads";
+import { CUSTOMER_UPLOAD_MAX_BYTES, CUSTOMER_UPLOAD_MAX_FILES, stripUploadTokens } from "@/lib/customer-uploads";
+import { referenceLinkProblem, type ReferenceChoice } from "@/lib/reference";
 import { uploadCustomerFile } from "@/lib/upload-customer-file";
-import { Check, Minus, Plus, UploadCloud, X } from "lucide-react";
+import { Check, Link2, Minus, Plus, Paperclip, UploadCloud, X } from "lucide-react";
 import type { CartCustomization, ProductField } from "@/lib/types";
 
 type Value = CartCustomization[string];
@@ -195,22 +196,28 @@ export function TextareaField({ field, value, onChange, error }: FieldProps) {
   );
 }
 
-export function UploadField({ field, value, onChange }: FieldProps) {
+export function UploadField({ field, value, onChange, onLinkInstead }: FieldProps & { onLinkInstead?: () => void }) {
   const files = (value as string[]) ?? [];
   const [uploading, setUploading] = useState(0);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<{ text: string; tooLarge: boolean } | null>(null);
 
   async function handleFiles(list: FileList | null) {
     if (!list) return;
     setProblem(null);
     const chosen = Array.from(list).slice(0, Math.max(CUSTOMER_UPLOAD_MAX_FILES - files.length, 0));
-    setUploading(chosen.length);
+    const tooLarge = chosen.filter(({ size }) => size > CUSTOMER_UPLOAD_MAX_BYTES);
+    if (tooLarge.length) {
+      const names = tooLarge.map(({ name }) => name).join(", ");
+      setProblem({ text: `${names} ${tooLarge.length > 1 ? "are" : "is"} over 10 MB.${onLinkInstead ? " Paste a link instead." : ""}`, tooLarge: true });
+    }
+    const uploadable = chosen.filter(({ size }) => size <= CUSTOMER_UPLOAD_MAX_BYTES);
+    setUploading(uploadable.length);
     const saved: string[] = [];
-    for (const file of chosen) {
+    for (const file of uploadable) {
       try {
         saved.push(await uploadCustomerFile(file));
       } catch (error) {
-        setProblem(error instanceof Error ? error.message : "That file could not be uploaded. Please try again.");
+        setProblem({ text: error instanceof Error ? error.message : "That file could not be uploaded. Please try again.", tooLarge: false });
       }
       setUploading((count) => count - 1);
     }
@@ -219,7 +226,7 @@ export function UploadField({ field, value, onChange }: FieldProps) {
 
   return (
     <div>
-      <p className="mb-1.5 text-sm font-medium">{field.label}</p>
+      {field.label && <p className="mb-1.5 text-sm font-medium">{field.label}</p>}
       <label
         className="flex cursor-pointer flex-col items-center gap-2 border border-dashed border-line-strong bg-surface px-4 py-6 text-center transition-colors hover:border-mauve"
         onDragOver={(e) => e.preventDefault()}
@@ -234,6 +241,7 @@ export function UploadField({ field, value, onChange }: FieldProps) {
         </span>
         <span className="text-[11px] text-ink-muted">{uploading > 0 ? "Uploading…" : "Up to 5 files, 10 MB each"}</span>
         <input
+          id={field.id}
           type="file"
           accept="image/*,.pdf"
           multiple
@@ -245,7 +253,14 @@ export function UploadField({ field, value, onChange }: FieldProps) {
           }}
         />
       </label>
-      {problem && <p role="alert" className="mt-1.5 text-xs text-red-600">{problem}</p>}
+      {problem && (
+        <p role="alert" className="mt-1.5 text-xs text-red-700">
+          {problem.text}
+          {problem.tooLarge && onLinkInstead && (
+            <button type="button" onClick={onLinkInstead} className="ml-1.5 font-medium text-mauve-deep underline underline-offset-2">Paste a link</button>
+          )}
+        </p>
+      )}
       {files.length > 0 && (
         <ul className="mt-2 space-y-1">
           {files.map((file) => (
@@ -263,6 +278,72 @@ export function UploadField({ field, value, onChange }: FieldProps) {
         </ul>
       )}
     </div>
+  );
+}
+
+const referenceModes = [
+  { mode: "file", label: "Upload files", Icon: Paperclip },
+  { mode: "link", label: "Paste a link", Icon: Link2 },
+] as const;
+
+// Reference images as uploads or, for anything too large, one link. Only the chosen one is sent.
+export function ReferenceField({ id, label, hideLabel = false, value, onChange }: {
+  id: string;
+  label: string;
+  hideLabel?: boolean;
+  value: ReferenceChoice;
+  onChange: (next: ReferenceChoice) => void;
+}) {
+  const [linkChecked, setLinkChecked] = useState(false);
+  const linkProblem = value.mode === "link" && linkChecked ? referenceLinkProblem(value.link) : null;
+  const choose = (mode: ReferenceChoice["mode"]) => onChange({ ...value, mode });
+
+  return (
+    <fieldset>
+      <legend className={hideLabel ? "sr-only" : "mb-2 text-sm font-medium"}>{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {referenceModes.map(({ mode, label: modeLabel, Icon }) => {
+          const active = value.mode === mode;
+          return (
+            <label
+              key={mode}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-[color,background-color,border-color,transform] duration-100 active:scale-[0.97] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-mauve ${
+                active ? "border-mauve bg-mauve-pale/40 text-mauve-deep" : "border-line-strong text-ink-soft hover:border-mauve hover:text-mauve"
+              }`}
+            >
+              <input type="radio" name={`${id}-mode`} value={mode} checked={active} onChange={() => choose(mode)} className="sr-only" />
+              <Icon className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+              {modeLabel}
+            </label>
+          );
+        })}
+      </div>
+
+      <div className="mt-3">
+        {value.mode === "file" ? (
+          <UploadField field={{ id: `${id}-files`, type: "upload", label: "" }} value={value.files} onChange={(files) => onChange({ ...value, files: files as string[] })} onLinkInstead={() => choose("link")} />
+        ) : (
+          <div>
+            <label htmlFor={`${id}-link`} className="sr-only">Link to your reference images</label>
+            <input
+              id={`${id}-link`}
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              placeholder="https://drive.google.com/…"
+              value={value.link}
+              onChange={(event) => onChange({ ...value, link: event.target.value })}
+              onBlur={() => setLinkChecked(true)}
+              aria-invalid={linkProblem ? true : undefined}
+              aria-describedby={`${id}-link-hint${linkProblem ? ` ${id}-link-problem` : ""}`}
+              className="block w-full border border-line bg-surface px-3 py-2.5 text-sm placeholder:text-ink-muted focus:border-mauve focus:outline-none"
+            />
+            <p id={`${id}-link-hint`} className="mt-1.5 text-[11px] text-ink-muted">A Google Drive, Dropbox or WeTransfer link works. Make sure anyone with the link can view it.</p>
+            {linkProblem && <p id={`${id}-link-problem`} role="alert" className="mt-1 text-xs text-red-700">{linkProblem}</p>}
+          </div>
+        )}
+      </div>
+    </fieldset>
   );
 }
 
