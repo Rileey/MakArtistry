@@ -1,10 +1,12 @@
 import "server-only";
+import { reportFallback } from "@/lib/database-fallback";
 import { cache } from "react";
-import type { Product, ProductField, PricingRule, ShopCategory } from "@/lib/types";
+import type { Product, ProductField, PricingRule, ShopCategory, ShopTag } from "@/lib/types";
 import { databaseConfigured, prisma } from "@/lib/db";
 import { products as hardcodedProducts, shopCategories as hardcodedCategories } from "@/lib/data/products";
 import { validateProductConfiguration } from "@/lib/product-schema";
-import { listedSections, mergePublishedCategories } from "@/lib/catalog";
+import { categoryGroups, mergePublishedCategories } from "@/lib/catalog";
+import { defaultShopTags } from "@/lib/data/shop-tags";
 import { UNTRACKED_STOCK } from "@/lib/inventory";
 
 function fromKoboFields(fields: ReturnType<typeof validateProductConfiguration>["fields"]): ProductField[] { return fields.map((field) => ({ ...field, options: field.options?.map((option) => ({ ...option, priceDelta: option.priceDelta == null ? undefined : option.priceDelta / 100 })) })) as ProductField[]; }
@@ -22,7 +24,7 @@ const databaseProductSlugs = cache(async () => new Set((await prisma.product.fin
 export const getPublishedProducts = cache(async (): Promise<Product[]> => {
   const fallbackProducts = editableFallbackProducts();
   if (!databaseConfigured()) return fallbackProducts;
-  try { const [databaseProducts, databaseSlugs] = await Promise.all([loadDatabaseProducts().then((rows) => rows.map(mapProduct)), databaseProductSlugs()]); return [...databaseProducts, ...fallbackProducts.filter(({ slug }) => !databaseSlugs.has(slug))]; } catch (error) { console.error("[products] Showing source products.", error); return fallbackProducts; }
+  try { const [databaseProducts, databaseSlugs] = await Promise.all([loadDatabaseProducts().then((rows) => rows.map(mapProduct)), databaseProductSlugs()]); return [...databaseProducts, ...fallbackProducts.filter(({ slug }) => !databaseSlugs.has(slug))]; } catch (error) { reportFallback("the products", error); return fallbackProducts; }
 });
 export async function getPublishedProduct(slug: string) { return (await getPublishedProducts()).find((product) => product.slug === slug); }
 export async function getAdminProductPreview(id: string) {
@@ -60,12 +62,28 @@ export const getPublishedCategories = cache(async (): Promise<ShopCategory[]> =>
       databaseSlugs,
     );
   } catch (error) {
-    console.error("[products] Showing source categories.", error);
+    reportFallback("the categories", error);
     return hardcodedCategories;
   }
 });
 
-export async function getShopSections() {
+export async function getCategoryGroups() {
   const [categories, products] = await Promise.all([getPublishedCategories(), getPublishedProducts()]);
-  return listedSections(categories, products);
+  return categoryGroups(categories, products);
 }
+
+// Active events and collections with their published products. Empty ones are kept, because the menu lists them.
+export const getShopTags = cache(async (): Promise<ShopTag[]> => {
+  if (!databaseConfigured()) return defaultShopTags;
+  try {
+    const rows = await prisma.productTag.findMany({
+      where: { status: "ACTIVE" },
+      orderBy: [{ kind: "asc" }, { sortOrder: "asc" }],
+      include: { products: { where: { status: "PUBLISHED" }, orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }], select: { slug: true } } },
+    });
+    return rows.map((tag) => ({ kind: tag.kind === "EVENT" ? "event" : "collection", slug: tag.slug, name: tag.name, description: tag.description, products: tag.products.map(({ slug }) => slug) }));
+  } catch (error) {
+    reportFallback("the events and collections", error);
+    return defaultShopTags;
+  }
+});

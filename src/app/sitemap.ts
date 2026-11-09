@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getPublishedProducts, getShopSections } from "@/lib/repositories/products";
+import { getCategoryGroups, getPublishedProducts, getShopTags } from "@/lib/repositories/products";
+import { tagHref } from "@/lib/catalog";
 import { getPublicBlogCards } from "@/lib/repositories/blog";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://makartistry.shop";
@@ -21,7 +22,7 @@ const STATIC_ROUTES = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, sections, posts] = await Promise.all([getPublishedProducts(), getShopSections(), getPublicBlogCards()]);
+  const [products, groups, tags, posts] = await Promise.all([getPublishedProducts(), getCategoryGroups(), getShopTags(), getPublicBlogCards()]);
   const lastModified = new Date();
   return [
     ...STATIC_ROUTES.map((route) => ({
@@ -29,8 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified,
       priority: route === "" ? 1 : 0.7,
     })),
-    ...sections.map(({ category }) => ({
-      url: `${SITE_URL}/shop/category/${category.slug}`,
+    ...[...groups.map(({ href }) => href), ...tags.filter(({ products: tagged }) => tagged.length > 0).map(tagHref)].map((href) => ({
+      url: `${SITE_URL}${href}`,
       lastModified,
       priority: 0.8,
     })),

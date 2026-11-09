@@ -1,4 +1,4 @@
-import type { Product, ShopCategory } from "@/lib/types";
+import type { Product, ProductCardVariant, ShopCategory, ShopTag, ShopTagKind } from "@/lib/types";
 
 export function mergePublishedCategories(
   databaseCategories: ShopCategory[],
@@ -35,6 +35,44 @@ export function listedSections(categories: ShopCategory[], products: Product[]) 
   return categories
     .map((category) => ({ category, products: category.products.map((slug) => productsBySlug.get(slug)).filter((product) => product !== undefined) }))
     .filter((section) => section.products.length > 0);
+}
+
+// One row on the shop page and one browsing page: a category, an event or a collection.
+export type ShopFilter = { label: string; products: string[] };
+export type ShopGroup = { slug: string; name: string; description?: string; href: string; variant: ProductCardVariant; products: Product[]; filters: ShopFilter[] };
+
+export const TAG_KINDS: Record<ShopTagKind, { path: string; plural: string; menu: string }> = {
+  event: { path: "events", plural: "Events", menu: "BY EVENTS" },
+  collection: { path: "collections", plural: "Collections", menu: "BY COLLECTION" },
+};
+export const tagHref = (tag: Pick<ShopTag, "kind" | "slug">) => `/shop/${TAG_KINDS[tag.kind].path}/${tag.slug}`;
+
+// Category rows keep every tab the admin set, even an empty one, as the shop always has.
+export function categoryGroups(categories: ShopCategory[], products: Product[]): ShopGroup[] {
+  return listedSections(categories, products).map(({ category, products: listed }) => ({
+    slug: category.slug,
+    name: category.name,
+    description: category.description,
+    href: `/shop/category/${category.slug}`,
+    variant: category.variant,
+    products: listed,
+    filters: category.tabs.filter((tab) => tab !== "All").map((tab) => ({ label: tab, products: listed.filter((product) => matchesCategoryTab(product, tab)).map(({ slug }) => slug) })),
+  }));
+}
+
+// Tagging is a deliberate choice, so a tagged product shows even when it is kept out of the category rows.
+// Its filters are the categories it spans, in shop order.
+export function tagGroup(tag: ShopTag, products: Product[], categories: ShopCategory[]): ShopGroup {
+  const productsBySlug = new Map(products.map((product) => [product.slug, product]));
+  const tagged = tag.products.map((slug) => productsBySlug.get(slug)).filter((product) => product !== undefined);
+  const filters = categories
+    .map((category) => ({ label: category.name, products: tagged.filter((product) => product.categorySlug === category.slug).map(({ slug }) => slug) }))
+    .filter((filter) => filter.products.length > 0);
+  return { slug: tag.slug, name: tag.name, description: tag.description, href: tagHref(tag), variant: "editorial", products: tagged, filters: filters.length > 1 ? filters : [] };
+}
+
+export function tagGroups(tags: ShopTag[], kind: ShopTagKind, products: Product[], categories: ShopCategory[]) {
+  return tags.filter((tag) => tag.kind === kind).map((tag) => tagGroup(tag, products, categories)).filter((group) => group.products.length > 0);
 }
 
 export function matchesCategoryTab(product: Product, tab: string) {

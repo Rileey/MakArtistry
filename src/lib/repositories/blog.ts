@@ -1,4 +1,5 @@
 import "server-only";
+import { reportFallback } from "@/lib/database-fallback";
 import { cache } from "react";
 import { legacyBodyDetails, readTimeLabel, toArticleDoc } from "@/lib/blog-body";
 import { databaseConfigured, prisma } from "@/lib/db";
@@ -17,7 +18,7 @@ export const getPublicBlogCards = cache(async () => {
     const knownPosts = await prisma.blogPost.findMany({ select: { slug: true } });
     const databaseSlugs = new Set(knownPosts.map(({ slug }) => slug));
     return [...databaseCards, ...fallbackCards.filter(({ id }) => !databaseSlugs.has(id))];
-  } catch (error) { console.error("[blog] Showing source cards.", error); return fallbackCards; }
+  } catch (error) { reportFallback("the blog list", error); return fallbackCards; }
 });
 
 export const getPublicBlogArticle = cache(async (slug: string): Promise<BlogArticle | undefined> => {
@@ -26,7 +27,7 @@ export const getPublicBlogArticle = cache(async (slug: string): Promise<BlogArti
       const now = new Date();
       const post = await prisma.blogPost.findFirst({ where: { slug, OR: [{ status: "PUBLISHED", publishedAt: { lte: now } }, { status: "SCHEDULED", scheduledAt: { lte: now } }] }, include: { category: true, coverMedia: true, author: { select: { name: true, image: true } } } });
       if (post) { const doc = toArticleDoc(post.body); const legacy = legacyBodyDetails(post.body); return { adminEditHref: `/admin/blog/${post.id}`, slug: post.slug, title: post.title, subtitle: post.subtitle ?? undefined, category: post.category.name, image: post.coverMedia?.secureUrl ?? "/images/sec1b.png", coverAlt: post.coverAlt, readTime: legacy?.readTime ?? readTimeLabel(doc), intro: legacy ? legacy.intro : post.excerpt, sections: [], doc, author: { name: post.author.name ?? "Mak Artistry", image: post.author.image ?? undefined }, publishedLabel: `Published ${ageLabel(post.publishedAt ?? post.scheduledAt)}` }; }
-    } catch (error) { console.error("[blog] Showing the source article.", error); }
+    } catch (error) { reportFallback("a blog article", error); }
   }
   const fallback = hardcodedBlogArticles.find((post) => post.slug === slug);
   return fallback ? { ...fallback, adminEditHref: `/admin/blog/new?source=${encodeURIComponent(slug)}` } : undefined;

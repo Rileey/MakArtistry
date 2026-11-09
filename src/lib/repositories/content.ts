@@ -1,4 +1,5 @@
 import "server-only";
+import { reportFallback } from "@/lib/database-fallback";
 import { cache } from "react";
 import { databaseConfigured, prisma } from "@/lib/db";
 import { defaultBlogText, defaultClientLogos, defaultContactText, defaultDigitalCards, defaultFaqText, defaultFaqs, defaultHomeText, defaultInspiredText, defaultLegal, defaultOurStory, defaultPortfolio, defaultDigitalIllustrationText, defaultDigitalProductText, defaultProductPageText, defaultShopText, defaultSiteDetails, defaultTeam, defaultTestimonials, defaultValues, type ClientLogo, type DigitalCard, type FaqItem, type LegalContent, type OurStoryContent, type PortfolioEntry, type SiteDetails, type TeamMember, type TestimonialItem, type ValueItem } from "@/lib/data/content-defaults";
@@ -12,7 +13,7 @@ async function loadCollection<T>(collection: string, defaults: T[]): Promise<T[]
     if (rows.length === 0) return defaults;
     return rows.filter(({ enabled }) => enabled).map((row) => ({ ...(row.data as T), id: row.id }));
   } catch (error) {
-    console.error(`[content] Showing source defaults for ${collection}.`, error);
+    reportFallback(`the ${collection} list`, error);
     return defaults;
   }
 }
@@ -27,7 +28,7 @@ async function loadPage<T>(key: string, fallback: T): Promise<T> {
     const row = await pageRow(key);
     return row ? { ...fallback, ...(row.data as T) } : fallback;
   } catch (error) {
-    console.error(`[content] Showing source defaults for page ${key}.`, error);
+    reportFallback(`the ${key} page text`, error);
     return fallback;
   }
 }

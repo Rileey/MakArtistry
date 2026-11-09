@@ -1,4 +1,5 @@
 import "server-only";
+import { reportFallback } from "@/lib/database-fallback";
 import { cache } from "react";
 import { databaseConfigured, prisma } from "@/lib/db";
 import { noReviews, summarizeReviews, type ProductReviews } from "@/lib/reviews";
@@ -15,7 +16,7 @@ export const getProductReviews = cache(async (slug: string): Promise<ProductRevi
     ]);
     return { summary: summarizeReviews(ratings.map(({ rating, _count }) => ({ rating, count: _count }))), items: items.map((item) => ({ ...item, createdAt: item.createdAt.toISOString() })) };
   } catch (error) {
-    console.error("[reviews] Showing no reviews.", error);
+    reportFallback("the reviews", error);
     return noReviews;
   }
 });

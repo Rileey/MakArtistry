@@ -6,15 +6,19 @@ import { requirePermission } from "@/lib/auth/dal";
 import { shopCategories } from "@/lib/data/products";
 import { prisma } from "@/lib/db";
 import { saveCategory } from "./actions";
+import { TagManager } from "./TagManager";
 
 const field = `mt-1.5 ${adminInputClass}`;
 
 export default async function CategoriesPage() {
   await requirePermission("categories.manage");
-  const categories = await prisma.productCategory.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { products: true } } } });
+  const [categories, tags] = await Promise.all([
+    prisma.productCategory.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { products: true } } } }),
+    prisma.productTag.findMany({ orderBy: [{ kind: "asc" }, { sortOrder: "asc" }], include: { _count: { select: { products: true } } } }),
+  ]);
   return (
     <div>
-      <AdminPageHeader title="Categories" description="Shop sections, their pages and the filters shown inside them." />
+      <AdminPageHeader title="Categories" description="Three ways to browse the shop: by category, by event and by collection." />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section className="space-y-3">
           {categories.map((category) => (
@@ -74,6 +78,10 @@ export default async function CategoriesPage() {
             </AdminForm>
           </Panel>
         </aside>
+      </div>
+      <div className="mt-12 space-y-12 border-t border-line pt-10">
+        <TagManager kind="EVENT" tags={tags.filter(({ kind }) => kind === "EVENT")} />
+        <TagManager kind="COLLECTION" tags={tags.filter(({ kind }) => kind === "COLLECTION")} />
       </div>
     </div>
   );

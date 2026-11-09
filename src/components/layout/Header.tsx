@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Logo, LogoWordmark } from "@/components/shared/Logo";
 import { useCart } from "@/components/cart/CartContext";
+import { tagHref } from "@/lib/catalog";
+import { defaultShopTags } from "@/lib/data/shop-tags";
 
 type NavLink = { label: string; href: string };
 type NavColumn = { eyebrow: string; links: NavLink[] };
@@ -27,45 +29,38 @@ type NavGroup = {
   actions?: { label: string; href: string; icon: "custom" | "shop" }[];
 };
 
-const SHOP_GROUP: NavGroup = {
-  label: "SHOP",
-  columns: [
-    {
-      eyebrow: "BY CATEGORY",
-      links: [
-        { label: "Boxes & Packaging", href: "/shop/category/boxes-and-packaging" },
-        { label: "Cards & Prints", href: "/shop/category/cards-and-prints" },
-        { label: "Journals", href: "/shop/category/journals" },
-        { label: "Digital Design", href: "/shop#digital-design" },
-      ],
-    },
-    {
-      eyebrow: "BY EVENTS",
-      links: [
-        { label: "Weddings", href: "/shop#cards-and-prints" },
-        { label: "Birthdays", href: "/shop#boxes-and-packaging" },
-        { label: "Corporate", href: "/shop#digital-design" },
-        { label: "Celebrations", href: "/custom-order" },
-      ],
-    },
-    {
-      eyebrow: "BY COLLECTION",
-      links: [
-        { label: "Custom Order", href: "/custom-order" },
-        { label: "Illustrations", href: "/shop/digital-illustration" },
-        { label: "Keepsakes", href: "/shop#journals" },
-        { label: "Event Suites", href: "/shop#cards-and-prints" },
-      ],
-    },
-  ],
-  actions: [
-    { label: "CUSTOM ORDER", href: "/custom-order", icon: "custom" },
-    { label: "GO TO SHOP PAGE", href: "/shop", icon: "shop" },
-  ],
+export type ShopMenu = { events: NavLink[]; collections: NavLink[] };
+
+const DEFAULT_SHOP_MENU: ShopMenu = {
+  events: defaultShopTags.filter(({ kind }) => kind === "event").map((tag) => ({ label: tag.name, href: tagHref(tag) })),
+  collections: defaultShopTags.filter(({ kind }) => kind === "collection").map((tag) => ({ label: tag.name, href: tagHref(tag) })),
 };
 
-const NAV: NavGroup[] = [
-  SHOP_GROUP,
+// Events and collections come from the admin, so the menu follows whatever is active there.
+function shopGroup(menu: ShopMenu): NavGroup {
+  return {
+    label: "SHOP",
+    columns: [
+      {
+        eyebrow: "BY CATEGORY",
+        links: [
+          { label: "Boxes & Packaging", href: "/shop/category/boxes-and-packaging" },
+          { label: "Cards & Prints", href: "/shop/category/cards-and-prints" },
+          { label: "Journals", href: "/shop/category/journals" },
+          { label: "Digital Design", href: "/shop#digital-design" },
+        ],
+      },
+      { eyebrow: "BY EVENTS", links: menu.events },
+      { eyebrow: "BY COLLECTION", links: [{ label: "Custom Order", href: "/custom-order" }, ...menu.collections] },
+    ],
+    actions: [
+      { label: "CUSTOM ORDER", href: "/custom-order", icon: "custom" },
+      { label: "GO TO SHOP PAGE", href: "/shop", icon: "shop" },
+    ],
+  };
+}
+
+const OTHER_GROUPS: NavGroup[] = [
   { label: "GET INSPIRED", href: "/get-inspired" },
   {
     label: "ABOUT US",
@@ -188,7 +183,7 @@ function Dropdown({ group, transparent }: { group: NavGroup; transparent: boolea
             {isShop ? (
               <div className="flex flex-col rounded-b-lg px-1 py-1 text-xs lg:text-sm">
                 <div className="flex flex-row gap-8 px-2 pb-2 pt-1">
-                  {group.columns?.map((column, index) => (
+                  {group.columns?.filter(({ links }) => links.length > 0).map((column) => (
                     <div key={column.eyebrow} className="flex min-w-28 flex-col gap-1 py-1">
                       <div className="py-2">
                         <h2 className="text-xs font-medium uppercase opacity-50">{column.eyebrow}</h2>
@@ -203,7 +198,7 @@ function Dropdown({ group, transparent }: { group: NavGroup; transparent: boolea
                           {item.label}
                         </Link>
                       ))}
-                      {index === 1 && (
+                      {column.eyebrow === "BY EVENTS" && (
                         <div className="mt-2 flex items-center gap-1 text-[10px] uppercase opacity-55">
                           <CalendarDays className="size-3" strokeWidth={1.5} />
                           Seasonal picks
@@ -247,7 +242,8 @@ function Dropdown({ group, transparent }: { group: NavGroup; transparent: boolea
   );
 }
 
-export function Header({ showAdminLink = false }: { showAdminLink?: boolean }) {
+export function Header({ showAdminLink = false, shopMenu = DEFAULT_SHOP_MENU }: { showAdminLink?: boolean; shopMenu?: ShopMenu }) {
+  const NAV = [shopGroup(shopMenu), ...OTHER_GROUPS];
   const { count, open: openCart } = useCart();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -461,7 +457,7 @@ export function Header({ showAdminLink = false }: { showAdminLink?: boolean }) {
                         <ChevronDown className="size-5 transition-transform group-open:rotate-180" strokeWidth={1.5} />
                       </summary>
                       <div className="mt-2 flex flex-col gap-3 pl-4 text-sm capitalize">
-                        {group.columns?.map((column) => (
+                        {group.columns?.filter(({ links }) => links.length > 0).map((column) => (
                           <div key={column.eyebrow}>
                             {group.label === "SHOP" && (
                               <p className="mb-1 text-[10px] uppercase tracking-[0.12em] text-ink-muted">{column.eyebrow}</p>

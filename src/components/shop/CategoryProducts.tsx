@@ -4,8 +4,7 @@ import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
-import { matchesCategoryTab, pageNumbers, paginate } from "@/lib/catalog";
-import type { Product, ShopCategory } from "@/lib/types";
+import { pageNumbers, paginate, type ShopGroup } from "@/lib/catalog";
 import { ProductCard } from "./ProductCard";
 
 const spring = { type: "spring", bounce: 0, duration: 0.35 } as const;
@@ -50,15 +49,18 @@ function Pagination({ page, pageCount, hrefFor, onShow }: { page: number; pageCo
   );
 }
 
-export function CategoryProducts({ category, products }: { category: ShopCategory; products: Product[] }) {
+export function CategoryProducts({ group }: { group: ShopGroup }) {
+  const { products } = group;
   const searchParams = useSearchParams();
   const reduceMotion = useReducedMotion();
   const grid = useRef<HTMLDivElement>(null);
-  // A tab with no products would lead nowhere, so it is not offered.
-  const types = category.tabs.filter((tab) => tab !== "All" && products.some((product) => matchesCategoryTab(product, tab)));
-  const type = types.find((tab) => tab === searchParams.get("type"));
+  // A filter with no products would lead nowhere, so it is not offered.
+  const filters = group.filters.filter((filter) => filter.products.length > 0);
+  const types = filters.map(({ label }) => label);
+  const active = filters.find(({ label }) => label === searchParams.get("type"));
+  const type = active?.label;
   const [filterOpen, setFilterOpen] = useState(Boolean(type));
-  const shown = products.filter((product) => matchesCategoryTab(product, type ?? "All"));
+  const shown = active ? products.filter(({ slug }) => active.products.includes(slug)) : products;
   const { items, page, pageCount, first, last } = paginate(shown, Number(searchParams.get("page") ?? 1));
 
   function hrefFor(next: { type?: string; page?: number }) {
@@ -66,13 +68,13 @@ export function CategoryProducts({ category, products }: { category: ShopCategor
     if (next.type) query.set("type", next.type);
     if (next.page && next.page > 1) query.set("page", String(next.page));
     const search = query.toString();
-    return `/shop/category/${category.slug}${search ? `?${search}` : ""}`;
+    return `${group.href}${search ? `?${search}` : ""}`;
   }
   const backToTop = () => grid.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth", block: "start" });
 
   return (
     <div>
-      <h2 className="sr-only">{category.name} products</h2>
+      <h2 className="sr-only">{group.name} products</h2>
       {types.length > 0 && (
         <div className="mt-6 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" aria-expanded={filterOpen} aria-controls="category-filter" onClick={() => setFilterOpen((open) => !open)} className="-ml-1 flex items-center gap-2 rounded-full px-1 py-1.5 text-sm transition-[color,transform] duration-100 hover:text-mauve active:scale-[0.97]">
@@ -102,7 +104,7 @@ export function CategoryProducts({ category, products }: { category: ShopCategor
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={`${type ?? "All"}-${page}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
             {items.map((product, index) => (
-              <ProductCard key={product.slug} product={product} variant={category.variant} eager={index < ROW_SIZE} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 280px" />
+              <ProductCard key={product.slug} product={product} variant={group.variant} eager={index < ROW_SIZE} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 31vw, 280px" />
             ))}
           </motion.div>
         </AnimatePresence>

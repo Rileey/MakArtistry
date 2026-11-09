@@ -4,11 +4,14 @@ import { Footer } from "@/components/layout/Footer";
 import { PublicEditProvider } from "@/components/admin/PublicEditControls";
 import { getStaffPrincipal } from "@/lib/auth/dal";
 import { getSiteDetails } from "@/lib/repositories/content";
+import { getShopTags } from "@/lib/repositories/products";
+import { tagHref } from "@/lib/catalog";
 
 export default async function SiteLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [principal, site] = await Promise.all([getStaffPrincipal(), getSiteDetails()]);
+  const [principal, site, tags] = await Promise.all([getStaffPrincipal(), getSiteDetails(), getShopTags()]);
+  const menuLinks = (kind: "event" | "collection") => tags.filter((tag) => tag.kind === kind).map((tag) => ({ label: tag.name, href: tagHref(tag) }));
   const capabilities = {
     siteContent: principal?.permissions.includes("site_content.update") ?? false,
     productsCreate: principal?.permissions.includes("products.create") ?? false,
@@ -19,7 +22,7 @@ export default async function SiteLayout({
 
   return (
     <PublicEditProvider capabilities={capabilities}>
-      <Header showAdminLink={Boolean(principal)} />
+      <Header showAdminLink={Boolean(principal)} shopMenu={{ events: menuLinks("event"), collections: menuLinks("collection") }} />
       <main className="flex-1 pt-[72px]">{children}</main>
       <Footer site={site} />
       <CartDrawer />

@@ -53,6 +53,7 @@ async function writeSaveProduct(formData: FormData) {
   const details = z.array(z.object({ label: z.string().trim().max(100), value: z.string().trim().max(500) })).max(30).parse(rawDetails).filter(({ value }) => value.length > 0);
   if (details.some(({ label }) => !label)) throw new FormError("Every description detail with a value needs a name.");
   const imageIds = [...new Set(formData.getAll("imageIds").map(String))];
+  const tagIds = [...new Set(formData.getAll("tagIds").map(String))].slice(0, 50);
   if (parsed.intent === "publish" && imageIds.length === 0) throw new FormError("A published product needs at least one image.");
   if (!parsed.quoteOnly && parsed.basePriceNaira === "") throw new FormError("A purchasable product needs a base price.");
   if (parsed.intent === "publish" && parsed.availability === "AVAILABLE" && parsed.availableQuantity < 1) throw new FormError("An available published product needs an available quantity of at least 1.");
@@ -61,7 +62,10 @@ async function writeSaveProduct(formData: FormData) {
   const relatedSlugs = parsed.relatedSlugs.split(",").map((slug) => slug.trim()).filter(Boolean);
   const media = await prisma.mediaAsset.findMany({ where: { id: { in: imageIds }, kind: "IMAGE" }, select: { id: true, altText: true } });
   if (media.length !== imageIds.length) throw new FormError("One or more selected product images are invalid.");
-  const current = parsed.id ? await prisma.product.findUniqueOrThrow({ where: { id: parsed.id }, include: { images: true } }) : null;
+  const current = parsed.id ? await prisma.product.findUniqueOrThrow({ where: { id: parsed.id }, include: { images: true, tags: { select: { id: true } } } }) : null;
+  // A product can keep an archived tag it already has, but cannot take on a new archived one.
+  const tags = await prisma.productTag.findMany({ where: { id: { in: tagIds }, OR: [{ status: "ACTIVE" }, { id: { in: current?.tags.map(({ id }) => id) ?? [] } }] }, select: { id: true, name: true } });
+  if (tags.length !== tagIds.length) throw new FormError("Choose events and collections from the list.");
   if (current?.status === "PUBLISHED" && parsed.intent === "draft") await requirePermission("products.publish");
   if (current?.status === "PUBLISHED" && current.slug !== parsed.slug) throw new FormError("Published product slugs cannot change until the product is unpublished.");
   const status: ProductStatus = parsed.intent === "archive" ? "ARCHIVED" : parsed.intent === "publish" ? "PUBLISHED" : "DRAFT";
@@ -79,13 +83,14 @@ async function writeSaveProduct(formData: FormData) {
       if (!category) throw new FormError("Choose an active product category.");
     }
     const payload = { slug: parsed.slug, title: parsed.title, subtitle: parsed.subtitle, description: parsed.description, categoryId, basePriceKobo: parsed.quoteOnly ? null : Number(parsed.basePriceNaira) * 100, quoteOnly: parsed.quoteOnly, layout: parsed.layout, badge: parsed.badge || null, isAvailable: parsed.availability === "AVAILABLE", availableQuantity: parsed.availableQuantity, isListed: parsed.isListed, shippingNote: parsed.shippingNote, seoTitle: parsed.seoTitle || null, seoDescription: parsed.seoDescription || null, fields: fields as unknown as Prisma.InputJsonValue, pricingRules: pricingRules as unknown as Prisma.InputJsonValue, details: details as Prisma.InputJsonValue, relatedSlugs: relatedSlugs as Prisma.InputJsonValue, status, publishedAt: status === "PUBLISHED" ? (current?.publishedAt ?? new Date()) : null };
-    const saved = current ? await tx.product.update({ where: { id: current.id }, data: payload }) : await tx.product.create({ data: { ...payload, sortOrder: await tx.product.count({ where: { categoryId } }) } });
+    const tagLinks = tags.map(({ id }) => ({ id }));
+    const saved = current ? await tx.product.update({ where: { id: current.id }, data: { ...payload, tags: { set: tagLinks } } }) : await tx.product.create({ data: { ...payload, tags: { connect: tagLinks }, sortOrder: await tx.product.count({ where: { categoryId } }) } });
     await tx.productImage.deleteMany({ where: { productId: saved.id } });
     if (imageIds.length) await tx.productImage.createMany({ data: imageIds.map((mediaId, index) => ({ productId: saved.id, mediaId, altText: media.find(({ id }) => id === mediaId)?.altText ?? saved.title, sortOrder: index, isPrimary: index === 0 })) });
-    await tx.auditLog.create({ data: { actorId: principal.id, action: current ? `product.${status.toLowerCase()}` : "product.created", entityType: "Product", entityId: saved.id, beforeData: current ? { slug: current.slug, title: current.title, status: current.status, isAvailable: current.isAvailable, availableQuantity: current.availableQuantity } : undefined, afterData: { slug: saved.slug, title: saved.title, status: saved.status, isAvailable: saved.isAvailable, availableQuantity: saved.availableQuantity }, ...metadata } });
+    await tx.auditLog.create({ data: { actorId: principal.id, action: current ? `product.${status.toLowerCase()}` : "product.created", entityType: "Product", entityId: saved.id, beforeData: current ? { slug: current.slug, title: current.title, status: current.status, isAvailable: current.isAvailable, availableQuantity: current.availableQuantity } : undefined, afterData: { slug: saved.slug, title: saved.title, status: saved.status, isAvailable: saved.isAvailable, availableQuantity: saved.availableQuantity, tags: tags.map(({ name }) => name) }, ...metadata } });
     return saved;
   });
-  revalidatePath("/"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page"); revalidatePath(`/shop/${product.slug}`); revalidatePath("/admin/products"); revalidatePath("/admin/categories");
+  revalidatePath("/"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page"); revalidatePath("/shop/events/[slug]", "page"); revalidatePath("/shop/collections/[slug]", "page"); revalidatePath(`/shop/${product.slug}`); revalidatePath("/admin/products"); revalidatePath("/admin/categories");
   redirect(`/admin/products/${product.id}`);
 }
 
@@ -98,7 +103,7 @@ export async function deleteProduct(formData: FormData) {
   if (historicalItems > 0) throw new FormError("This product has order history and must remain archived.");
   const metadata = await requestAuditMetadata();
   await prisma.$transaction(async (tx) => { await tx.product.delete({ where: { id } }); await tx.auditLog.create({ data: { actorId: principal.id, action: "product.deleted", entityType: "Product", entityId: id, beforeData: { slug: product.slug, title: product.title, status: product.status }, ...metadata } }); });
-  revalidatePath("/admin/products"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page");
+  revalidatePath("/admin/products"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page"); revalidatePath("/shop/events/[slug]", "page"); revalidatePath("/shop/collections/[slug]", "page");
   redirect("/admin/products");
 }
 
@@ -110,5 +115,5 @@ export async function moveProduct(formData: FormData) {
   if (!neighbor) return;
   const metadata = await requestAuditMetadata();
   await prisma.$transaction(async (tx) => { await tx.product.update({ where: { id: current.id }, data: { sortOrder: neighbor.sortOrder } }); await tx.product.update({ where: { id: neighbor.id }, data: { sortOrder: current.sortOrder } }); await tx.auditLog.create({ data: { actorId: principal.id, action: "product.reordered", entityType: "Product", entityId: current.id, afterData: { direction: parsed.direction }, ...metadata } }); });
-  revalidatePath("/admin/products"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page");
+  revalidatePath("/admin/products"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page"); revalidatePath("/shop/events/[slug]", "page"); revalidatePath("/shop/collections/[slug]", "page");
 }

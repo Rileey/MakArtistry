@@ -58,7 +58,10 @@ type InitialProduct = {
   details: unknown;
   relatedSlugs: unknown;
   images: { mediaId: string }[];
-};
+  tags?: { id: string }[];
+}
+
+export type TagOption = { id: string; name: string; kind: "EVENT" | "COLLECTION"; status: string };;
 
 const PRESET_FIELD_IDS = new Set(["size", "customize", "buyerName", "ribbonColor"]);
 const DESCRIPTION_DETAILS = [
@@ -122,6 +125,7 @@ function parseSizeOptions(value: string): BuilderOption[] {
 export function ProductForm({
   action,
   categories,
+  tags = [],
   media,
   product,
   canPublish,
@@ -130,6 +134,7 @@ export function ProductForm({
 }: {
   action: (formData: FormData) => Promise<FormResult>;
   categories: Category[];
+  tags?: TagOption[];
   media: PickerMedia[];
   product?: InitialProduct;
   canPublish: boolean;
@@ -528,6 +533,24 @@ export function ProductForm({
             Show in the shop listing. Unticked products stay reachable by direct link.
           </label>
         </div>
+        {(["EVENT", "COLLECTION"] as const).map((kind) => {
+          const options = tags.filter((tag) => tag.kind === kind);
+          if (options.length === 0) return null;
+          return (
+            <fieldset key={kind} className="mt-4">
+              <legend className={adminLabelClass}>{kind === "EVENT" ? "Events" : "Collections"} <span className="font-normal text-ink-soft">(optional)</span></legend>
+              <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
+                {options.map((tag) => (
+                  <label key={tag.id} className={`${adminCheckRowClass} items-center`}>
+                    <input type="checkbox" name="tagIds" value={tag.id} defaultChecked={product?.tags?.some(({ id }) => id === tag.id)} />
+                    {tag.name}{tag.status === "ARCHIVED" && <span className="text-xs text-ink-soft">(archived)</span>}
+                  </label>
+                ))}
+              </div>
+              <span className={adminHintClass}>{kind === "EVENT" ? "Shows the product on these event pages, even when it is left out of the shop listing." : "Shows the product in these collections, even when it is left out of the shop listing."}</span>
+            </fieldset>
+          );
+        })}
         <label className={`mt-4 ${adminLabelClass}`}>
           Available sizes <span className="font-normal text-ink-soft">(optional, one per line)</span>
           <textarea

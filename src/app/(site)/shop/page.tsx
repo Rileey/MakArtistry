@@ -6,13 +6,24 @@ import { CategorySection } from "@/components/shop/CategorySection";
 import { CustomOrderBand } from "@/components/shop/CustomOrderBand";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { getPageHeader } from "@/lib/repositories/site-content";
-import { getShopSections } from "@/lib/repositories/products";
+import { getCategoryGroups, getPublishedCategories, getPublishedProducts, getShopTags } from "@/lib/repositories/products";
+import { tagGroups, type ShopGroup } from "@/lib/catalog";
+import { ShopViewSwitch, type ShopView } from "@/components/shop/ShopViewSwitch";
 import { PublicEditLink } from "@/components/admin/PublicEditControls";
 
 export const metadata: Metadata = { title: "Shop" };
 
-export default async function ShopPage() {
-  const [managedHeader, sections, digitalDesignCards, text] = await Promise.all([getPageHeader("shop"), getShopSections(), getDigitalCards(), getShopText()]);
+export default async function ShopPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const [managedHeader, categoryRows, tags, products, categories, digitalDesignCards, text, { view: requested }] = await Promise.all([getPageHeader("shop"), getCategoryGroups(), getShopTags(), getPublishedProducts(), getPublishedCategories(), getDigitalCards(), getShopText(), searchParams]);
+  // A view is offered only once something is tagged for it, so a visitor never lands on an empty view.
+  const views: Record<ShopView, ShopGroup[]> = {
+    category: categoryRows,
+    events: tagGroups(tags, "event", products, categories),
+    collections: tagGroups(tags, "collection", products, categories),
+  };
+  const offered = (Object.keys(views) as ShopView[]).filter((view) => views[view].length > 0);
+  const view: ShopView = offered.includes(requested as ShopView) ? (requested as ShopView) : "category";
+  const sections = views[view];
   // A card sharing the banner file has to be eager too, or the browser sees a lazy copy of the LCP image.
   const bannerImage = managedHeader?.image ?? "/images/01JWXN19NV4VB518KCBX9BJ7EM.webp";
 
@@ -54,9 +65,15 @@ export default async function ShopPage() {
       />
 
       {/* Category sections */}
-      <div className="mx-auto max-w-[1240px] space-y-24 px-5 py-16 md:px-8 lg:px-12 lg:py-20">
-        {sections.map(({ category, products }) => (
-          <CategorySection key={category.slug} category={category} eagerImage={bannerImage} products={products} />
+      {/* Its own block, closer to the rows it controls than the rows are to each other. */}
+      {offered.length > 1 && (
+        <div className="mx-auto max-w-[1240px] px-5 pt-16 md:px-8 lg:px-12 lg:pt-20">
+          <ShopViewSwitch current={view} offered={offered} />
+        </div>
+      )}
+      <div className={`mx-auto max-w-[1240px] space-y-24 px-5 md:px-8 lg:px-12 ${offered.length > 1 ? "pb-16 pt-12 lg:pb-20" : "py-16 lg:py-20"}`}>
+        {sections.map((group) => (
+          <CategorySection key={`${view}-${group.slug}`} group={group} eagerImage={bannerImage} />
         ))}
       </div>
 

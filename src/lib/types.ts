@@ -88,6 +88,16 @@ export interface CartItem {
   breakdown: { label: string; amount: number }[];
 }
 
+export type ShopTagKind = "event" | "collection";
+
+export interface ShopTag {
+  kind: ShopTagKind;
+  slug: string;
+  name: string;
+  description?: string;
+  products: string[];
+}
+
 export interface ShopCategory {
   slug: string;
   name: string;

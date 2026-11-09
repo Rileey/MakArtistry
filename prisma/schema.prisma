@@ -24,6 +24,11 @@ enum ContentStatus {
   ARCHIVED
 }
 
+enum ProductTagKind {
+  EVENT
+  COLLECTION
+}
+
 enum ProductStatus {
   DRAFT
   PUBLISHED
@@ -241,6 +246,7 @@ model Product {
   category          ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images            ProductImage[]
   productReviews    ProductReview[]
+  tags              ProductTag[]    @relation("ProductTags")
 
   @@index([status, sortOrder])
   @@index([categoryId, sortOrder])
@@ -539,4 +545,21 @@ model RateLimit {
   expiresAt DateTime
 
   @@index([expiresAt])
+}
+
+// Events and collections: a second and third way to browse the shop, alongside categories.
+model ProductTag {
+  id          String         @id @default(cuid())
+  kind        ProductTagKind
+  slug        String
+  name        String
+  description String         @default("")
+  status      ContentStatus  @default(ACTIVE)
+  sortOrder   Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  products    Product[]      @relation("ProductTags")
+
+  @@unique([kind, slug])
+  @@index([kind, status, sortOrder])
 }

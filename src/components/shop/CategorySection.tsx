@@ -5,42 +5,38 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
-import type { Product, ShopCategory } from "@/lib/types";
-import { matchesCategoryTab } from "@/lib/catalog";
+import type { ShopGroup } from "@/lib/catalog";
 import { ProductCard } from "./ProductCard";
 import { CategoryTabs } from "@/components/shared/CategoryTabs";
 
-export function CategorySection({
-  category,
-  products,
-  eagerImage,
-}: {
-  category: ShopCategory;
-  products: Product[];
-  eagerImage?: string;
-}) {
+// One row on the shop page: a category, an event or a collection.
+export function CategorySection({ group, eagerImage }: { group: ShopGroup; eagerImage?: string }) {
+  const { products } = group;
   const [activeTab, setActiveTab] = useState("All");
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
   });
 
-  const filtered = useMemo(() => products.filter((product) => matchesCategoryTab(product, activeTab)), [activeTab, products]);
+  const filtered = useMemo(() => {
+    const filter = group.filters.find(({ label }) => label === activeTab);
+    return filter ? products.filter(({ slug }) => filter.products.includes(slug)) : products;
+  }, [activeTab, group.filters, products]);
 
   return (
-    <section id={category.slug} className="scroll-mt-24">
+    <section id={group.slug} className="scroll-mt-24">
       <h2 className="font-display text-3xl font-medium md:text-[34px]">
-        <Link href={`/shop/category/${category.slug}`} className="group inline-flex items-center gap-1.5 transition-colors hover:text-mauve">
-          {category.name}
+        <Link href={group.href} className="group inline-flex items-center gap-1.5 transition-colors hover:text-mauve">
+          {group.name}
           <ChevronRight className="size-5 text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-mauve" strokeWidth={1.5} aria-hidden="true" />
         </Link>
       </h2>
 
       <CategoryTabs
-        categories={category.tabs}
+        categories={["All", ...group.filters.map(({ label }) => label)]}
         active={activeTab}
         onChange={setActiveTab}
-        ariaLabel={`${category.name} filters`}
+        ariaLabel={`${group.name} filters`}
         align="start"
         className="mt-5"
       />
@@ -61,7 +57,7 @@ export function CategorySection({
                   key={product.slug}
                   className="w-[78%] flex-none sm:w-[44%] lg:w-[calc(25%-18px)]"
                 >
-                  <ProductCard product={product} variant={category.variant} eager={product.images[0] === eagerImage} />
+                  <ProductCard product={product} variant={group.variant} eager={product.images[0] === eagerImage} />
                 </div>
               ))}
               {filtered.length === 0 && (

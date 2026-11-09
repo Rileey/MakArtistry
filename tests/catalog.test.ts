@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listedSections, matchesCategoryTab, mergePublishedCategories, pageNumbers, paginate, selectFeaturedProducts } from "../src/lib/catalog";
+import { categoryGroups, listedSections, matchesCategoryTab, mergePublishedCategories, pageNumbers, paginate, selectFeaturedProducts, tagGroup, tagGroups, tagHref } from "../src/lib/catalog";
 import type { Product, ShopCategory } from "../src/lib/types";
 
 const product = (slug: string, categorySlug: string): Product => ({
@@ -100,4 +100,38 @@ test("pageNumbers keeps both ends of a long list", () => {
   assert.deepEqual(pageNumbers(1, 29), [1, 2, 3, 4, 5, 6, "gap", 28, 29]);
   assert.deepEqual(pageNumbers(14, 29), [1, "gap", 13, 14, 15, "gap", 29]);
   assert.deepEqual(pageNumbers(29, 29), [1, 2, "gap", 24, 25, 26, 27, 28, 29]);
+});
+
+const shelf: ShopCategory[] = [
+  { slug: "boxes", name: "Boxes", tabs: ["All", "Lid Boxes", "Drawer Boxes"], variant: "editorial", products: ["box"] },
+  { slug: "cards", name: "Cards", tabs: ["All"], variant: "commerce", products: ["card"] },
+];
+const stock = [{ ...product("box", "boxes"), subtitle: "Lid Boxes" }, product("card", "cards"), product("hidden-card", "cards")];
+
+test("categoryGroups keeps every admin tab, even an empty one, and links to the category page", () => {
+  const [boxes, cards] = categoryGroups(shelf, stock);
+  assert.equal(boxes.href, "/shop/category/boxes");
+  assert.deepEqual(boxes.filters, [{ label: "Lid Boxes", products: ["box"] }, { label: "Drawer Boxes", products: [] }]);
+  assert.equal(cards.variant, "commerce");
+});
+
+test("a tag shows every tagged published product, filtered by the categories it spans", () => {
+  const weddings = tagGroup({ kind: "event", slug: "weddings", name: "Weddings", products: ["card", "box", "hidden-card", "gone"] }, stock, shelf);
+  assert.equal(weddings.href, "/shop/events/weddings");
+  assert.deepEqual(weddings.products.map(({ slug }) => slug), ["card", "box", "hidden-card"]);
+  assert.deepEqual(weddings.filters, [{ label: "Boxes", products: ["box"] }, { label: "Cards", products: ["card", "hidden-card"] }]);
+});
+
+test("a tag inside one category offers no filter, since it would show the same list", () => {
+  assert.deepEqual(tagGroup({ kind: "collection", slug: "keepsakes", name: "Keepsakes", products: ["card"] }, stock, shelf).filters, []);
+});
+
+test("tagGroups keeps one kind and drops empty tags", () => {
+  const tags = [
+    { kind: "event" as const, slug: "weddings", name: "Weddings", products: ["card"] },
+    { kind: "event" as const, slug: "corporate", name: "Corporate", products: [] },
+    { kind: "collection" as const, slug: "keepsakes", name: "Keepsakes", products: ["box"] },
+  ];
+  assert.deepEqual(tagGroups(tags, "event", stock, shelf).map(({ slug }) => slug), ["weddings"]);
+  assert.equal(tagHref(tags[2]), "/shop/collections/keepsakes");
 });

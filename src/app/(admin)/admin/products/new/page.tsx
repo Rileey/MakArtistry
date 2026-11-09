@@ -17,7 +17,8 @@ export default async function NewProductPage({
     ? hardcodedProducts.find((product) => product.slug === sourceSlug)
     : undefined;
 
-  const [categories, media, existing] = await Promise.all([
+  const [tags, categories, media, existing] = await Promise.all([
+    prisma.productTag.findMany({ where: { status: "ACTIVE" }, orderBy: [{ kind: "asc" }, { sortOrder: "asc" }], select: { id: true, name: true, kind: true, status: true } }),
     prisma.productCategory.findMany({
       where: { status: "ACTIVE" },
       orderBy: { sortOrder: "asc" },
@@ -88,6 +89,7 @@ export default async function NewProductPage({
       <ProductForm
         action={saveProduct}
         categories={categories}
+        tags={tags}
         media={media}
         product={sourceDraft}
         canPublish={principal.permissions.includes("products.publish")}
