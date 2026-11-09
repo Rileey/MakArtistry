@@ -1,0 +1,111 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useId, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ModalShell } from "@/components/shared/ModalShell";
+import type { PortfolioEntry } from "@/lib/data/content-defaults";
+import { projectImages, shopHrefFor, stepSlide, type SlidePosition } from "@/lib/portfolio";
+
+const arrowClass = "absolute top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-ink transition-[color,background-color,transform] duration-100 max-sm:bg-canvas/85 max-sm:shadow-sm hover:bg-canvas-soft hover:text-mauve active:scale-90";
+
+export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: PortfolioEntry[]; start: SlidePosition; trigger: HTMLElement; onClose: () => void }) {
+  const titleId = useId();
+  const reduceMotion = useReducedMotion();
+  const [at, setAt] = useState(start);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const item = items[at.project];
+  const images = projectImages(item);
+  const canStep = items.length > 1 || images.length > 1;
+
+  function step(next: 1 | -1) {
+    setDirection(next);
+    setAt((current) => stepSlide(items, current, next));
+  }
+
+  // A flick counts by where it was heading, not only how far the finger went.
+  function swipe(_: unknown, info: PanInfo) {
+    const projected = info.offset.x + info.velocity.x * 0.2;
+    if (projected < -60) step(1);
+    else if (projected > 60) step(-1);
+  }
+
+  const offset = reduceMotion ? 0 : 24;
+  return (
+    <ModalShell labelledBy={titleId} trigger={trigger} onClose={onClose} className="max-w-[min(64rem,100%)]">
+      <div
+        className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-3 overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:gap-8"
+        onKeyDown={(event) => {
+          if (event.key === "ArrowRight" && canStep) step(1);
+          if (event.key === "ArrowLeft" && canStep) step(-1);
+        }}
+      >
+        <div className="mak-modal relative rounded-md px-4 pb-5 pt-14 sm:px-16 sm:py-12">
+          <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full transition-[color,background-color,transform] duration-100 hover:bg-canvas-soft hover:text-mauve active:scale-90">
+            <X className="size-5" strokeWidth={1.5} />
+          </button>
+          {canStep && (
+            <>
+              <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className={`${arrowClass} left-1 sm:left-4`}><ChevronLeft className="size-5" strokeWidth={1.5} /></button>
+              <button type="button" onClick={() => step(1)} aria-label="Next photo" className={`${arrowClass} right-1 sm:right-4`}><ChevronRight className="size-5" strokeWidth={1.5} /></button>
+            </>
+          )}
+          <div className="flex flex-col-reverse items-center justify-center gap-3 sm:flex-row sm:items-start sm:gap-5">
+            {images.length > 1 && (
+              <div role="group" aria-label="Photos" className="flex gap-2 sm:flex-col">
+                {images.map((image, index) => (
+                  <button key={image} type="button" onClick={() => { setDirection(index > at.image ? 1 : -1); setAt({ project: at.project, image: index }); }} aria-label={`Photo ${index + 1} of ${images.length}`} aria-current={index === at.image ? "true" : undefined} className={`relative size-11 overflow-hidden rounded-sm ring-offset-2 ring-offset-canvas transition-[opacity,box-shadow,transform] duration-150 active:scale-95 sm:size-12 ${index === at.image ? "opacity-100 ring-1 ring-ink" : "opacity-60 hover:opacity-100"}`}>
+                    <Image src={image} alt="" fill sizes="48px" className="object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="relative h-[42dvh] w-full max-w-md overflow-hidden sm:h-[min(52dvh,26rem)]">
+              <AnimatePresence initial={false} custom={direction}>
+                <motion.div
+                  key={`${item.id}-${at.image}`}
+                  custom={direction}
+                  initial={{ opacity: 0, x: direction * offset }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -direction * offset }}
+                  transition={reduceMotion ? { duration: 0.15 } : { type: "spring", bounce: 0, duration: 0.35 }}
+                  drag={canStep ? "x" : false}
+                  dragSnapToOrigin
+                  dragElastic={0.2}
+                  onDragEnd={swipe}
+                  className="absolute inset-0 touch-pan-y"
+                >
+                  <Image src={images[at.image]} alt={at.image === 0 ? item.title : `${item.title}, photo ${at.image + 1}`} fill draggable={false} sizes="(max-width: 640px) 90vw, 448px" className="pointer-events-none object-contain" />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+
+        <div className="mak-modal grid gap-5 rounded-md px-5 py-6 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-12 sm:px-12 sm:py-8">
+          <div aria-live="polite">
+            <h2 id={titleId} className="font-display text-xl font-medium">{item.title}</h2>
+            {item.categories.length > 0 && <p className="mt-0.5 text-xs text-ink-soft">{item.categories.join(", ")}</p>}
+            {item.description && <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-soft">{item.description}</p>}
+          </div>
+          <div className="flex gap-2 sm:flex-col">
+            <Link href="/custom-order" className="flex-1 border border-ink px-5 py-2 text-center text-xs font-medium transition-[color,background-color,transform] duration-100 hover:bg-charcoal hover:text-white active:scale-[0.97]">Make Inquiry</Link>
+            <Link href={shopHrefFor(item)} className="flex-1 bg-mauve px-5 py-2 text-center text-xs font-medium text-white transition-[background-color,transform] duration-100 hover:bg-mauve-hover active:scale-[0.97]">Shop Now</Link>
+          </div>
+          {(item.client || item.clientLogo) && (
+            <div className="text-center sm:min-w-28">
+              <p className="text-[10px] uppercase tracking-[0.14em] text-ink-soft">Made for</p>
+              {item.clientLogo ? (
+                <span className="relative mx-auto mt-1.5 block h-10 w-28"><Image src={item.clientLogo} alt={item.client || "Client logo"} fill sizes="112px" className="object-contain" /></span>
+              ) : (
+                <p className="mt-1 font-display text-base font-medium uppercase tracking-[0.12em]">{item.client}</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </ModalShell>
+  );
+}

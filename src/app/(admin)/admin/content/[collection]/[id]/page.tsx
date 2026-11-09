@@ -22,7 +22,8 @@ export default async function ContentEditPage({ params }: { params: Promise<{ co
   if (!isNew && !row) notFound();
   const fields = fieldsFor(collection, row?.key);
   const data = { ...(row?.key ? pageDefaults[row.key] : {}), ...(row?.data as Record<string, unknown> | undefined) };
-  const media = await prisma.mediaAsset.findMany({ where: { kind: "IMAGE", folder: "makartistry/site-content" }, orderBy: { createdAt: "desc" }, select: { id: true, altText: true, secureUrl: true } });
+  // Every image, because portfolio photos are often product photos.
+  const media = await prisma.mediaAsset.findMany({ where: { kind: "IMAGE" }, orderBy: { createdAt: "desc" }, select: { id: true, altText: true, secureUrl: true } });
   const canUpdate = hasPermission(principal, "site_content.update");
   const title = isNew ? `New ${collection.singular}` : String(data[collection.titleField] ?? collection.singular);
   const field = `mt-1.5 ${adminInputClass}`;
@@ -38,9 +39,14 @@ export default async function ContentEditPage({ params }: { params: Promise<{ co
             const value = data[item.name];
             const hint = item.hint && <span className={adminHintClass}>{item.hint}</span>;
             if (item.type === "rich") return <div key={item.name}><p className={`${adminLabelClass} mb-1.5`}>{item.label}</p><RichField name={item.name} label={item.label} initialDoc={value ? toArticleDoc({ version: 2, doc: value as ArticleDoc }) : emptyDoc()} />{hint}</div>;
+            if (item.type === "images") {
+              const chosen = Array.isArray(value) ? value : [];
+              return <div key={item.name}><p className={`${adminLabelClass} mb-1.5`}>{item.label}</p><ImagePicker name={item.name} label={item.label} media={media} multiple selected={media.filter(({ secureUrl }) => chosen.includes(secureUrl)).map(({ id }) => id)} />{hint}</div>;
+            }
             if (item.type === "image") {
+              // A saved image outside the library stays unless another is picked, so the form must not demand a choice.
               const selected = media.find(({ secureUrl }) => secureUrl === value);
-              return <div key={item.name}><p className={`${adminLabelClass} mb-1.5`}>{item.label}</p><ImagePicker name={item.name} label={item.label} media={media} selected={selected ? [selected.id] : []} required={item.required} eager={item.name === fields.find(({ type }) => type === "image")?.name} />{hint}</div>;
+              return <div key={item.name}><p className={`${adminLabelClass} mb-1.5`}>{item.label}</p><ImagePicker name={item.name} label={item.label} media={media} selected={selected ? [selected.id] : []} required={item.required && !value} eager={item.name === fields.find(({ type }) => type === "image")?.name} />{hint}</div>;
             }
             if (item.type === "checkbox") return <label key={item.name} className={`${adminCheckRowClass} items-center`}><input type="checkbox" name={item.name} defaultChecked={Boolean(value)} /> {item.label}</label>;
             if (item.type === "multiselect") return <fieldset key={item.name}><legend className={adminLabelClass}>{item.label}</legend><div className="mt-1.5 grid gap-2 sm:grid-cols-2">{item.options?.map((option) => <label key={option} className={`${adminCheckRowClass} items-center`}><input type="checkbox" name={item.name} value={option} defaultChecked={Array.isArray(value) && value.includes(option)} /> {option}</label>)}</div></fieldset>;

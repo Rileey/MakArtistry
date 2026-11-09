@@ -7,7 +7,7 @@ import { articleDocSchema } from "@/lib/blog-body";
 export type ContentField = {
   name: string;
   label: string;
-  type: "text" | "textarea" | "url" | "number" | "checkbox" | "select" | "multiselect" | "image" | "rich";
+  type: "text" | "textarea" | "url" | "number" | "checkbox" | "select" | "multiselect" | "image" | "images" | "rich";
   required?: boolean;
   hint?: string;
   options?: readonly string[];
@@ -60,10 +60,15 @@ export const CONTENT_COLLECTIONS: ContentCollection[] = [
       { name: "title", label: "Title", type: "text", required: true },
       { name: "image", label: "Image", type: "image", required: true },
       { name: "categories", label: "Categories", type: "multiselect", required: true, options: PORTFOLIO_OPTIONS },
+      { name: "description", label: "Description", type: "textarea", hint: "Shown in the slideshow under the title." },
+      { name: "gallery", label: "More photos", type: "images", hint: "Shown after the main image, as thumbnails in the slideshow." },
+      { name: "client", label: "Made for", type: "text", hint: "The client's name. Shown in the slideshow." },
+      { name: "clientLogo", label: "Client logo", type: "image", hint: "Shown instead of the name when chosen." },
+      { name: "shopHref", label: "Shop Now link", type: "url", hint: "Leave empty to link to the shop page for the first category." },
     ],
   },
   {
-    key: "digital-card", label: "Digital design", singular: "digital design card", description: "Cards in the Digital Design section of the shop.", titleField: "title", subtitleField: "description", paths: ["/shop"],
+    key: "digital-card", label: "Digital design", singular: "digital design card", description: "Cards in the Digital Design section of the shop.", titleField: "title", subtitleField: "description", paths: ["/shop", "/shop/category/[slug]"],
     fields: [
       { name: "title", label: "Title", type: "text", required: true },
       { name: "description", label: "Description", type: "textarea", required: true },
@@ -143,10 +148,11 @@ const PAGE_FIELDS: Record<string, ContentField[]> = {
   ],
   shop: [
     text("customTitle", "Custom order heading"), text("customLineOne", "Custom order, first line"), text("customLineTwo", "Custom order, second line"), text("customButton", "Custom order button"),
+    text("needMoreHeading", "Category page, \"Need More?\" heading"),
     text("digitalHeading", "Digital design heading"), area("digitalIntro", "Digital design intro"), text("digitalButton", "Digital design card button"),
     area("quote", "Quote"), text("quoteAuthor", "Quote author"), text("quoteRole", "Quote author role"),
   ],
-  "get-inspired": [text("quoteLineOne", "Quote, first line"), text("quoteLineTwo", "Quote, second line"), text("quoteAuthor", "Quote author")],
+  "get-inspired": [text("gridHeading", "Heading above the portfolio"), text("quoteLineOne", "Quote, first line"), text("quoteLineTwo", "Quote, second line"), text("quoteAuthor", "Quote author"), { name: "quoteRole", label: "Quote author role", type: "text" }],
   faq: [text("heading", "Heading"), area("intro", "Intro")],
   blog: [text("listHeading", "Heading above the posts")],
   contact: [area("intro", "Text above the form"), text("ctaTitle", "Call to action heading"), text("ctaLineOne", "Call to action, first line"), text("ctaLineTwo", "Call to action, second line"), text("ctaButton", "Call to action button")],
@@ -183,14 +189,18 @@ export function fieldsFor(collection: ContentCollection, itemKey?: string | null
   return PAGE_FIELDS[itemKey ?? ""] ?? LEGAL_FIELDS;
 }
 
+const IMAGE_PATH = /^(\/images\/|https:\/\/)/;
+const optional = (field: ContentField, schema: z.ZodString) => (field.required ? schema : schema.or(z.literal("")));
+
 function fieldSchema(field: ContentField): z.ZodType {
   switch (field.type) {
     case "number": return z.coerce.number().int().min(0).max(100000);
     case "checkbox": return z.boolean();
     case "select": return z.enum(field.options as [string, ...string[]]);
     case "multiselect": return z.array(z.enum(field.options as [string, ...string[]])).min(field.required ? 1 : 0, `Choose at least one ${field.label.toLowerCase()}.`);
-    case "image": return z.string().regex(/^(\/images\/|https:\/\/)/, `Choose ${field.label.toLowerCase()}.`).max(1000);
-    case "url": return z.string().trim().regex(/^(\/|https:\/\/|tel:\+?\d+$)/, "Links start with /, https:// or tel:.").max(500);
+    case "image": return optional(field, z.string().regex(IMAGE_PATH, `Choose ${field.label.toLowerCase()}.`).max(1000));
+    case "images": return z.array(z.string().regex(IMAGE_PATH).max(1000)).max(12, "Choose up to 12 photos.");
+    case "url": return optional(field, z.string().trim().regex(/^(\/|https:\/\/|tel:\+?\d+$)/, "Links start with /, https:// or tel:.").max(500));
     case "rich": return articleDocSchema;
     default: {
       const text = z.string().trim().max(field.type === "textarea" ? 5000 : 300);
@@ -200,5 +210,5 @@ function fieldSchema(field: ContentField): z.ZodType {
 }
 
 export function validateContent(fields: ContentField[], raw: Record<string, unknown>) {
-  return z.object(Object.fromEntries(fields.map((field) => [field.name, fieldSchema(field)]))).parse(raw);
+  return z.object(Object.fromEntries(fields.map((field) => [field.name, field.required ? fieldSchema(field) : fieldSchema(field).optional()]))).parse(raw);
 }

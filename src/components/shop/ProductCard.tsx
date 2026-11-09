@@ -13,10 +13,12 @@ export function ProductCard({
   product,
   variant = "editorial",
   eager = false,
+  sizes = "(max-width: 640px) 80vw, (max-width: 1024px) 40vw, 280px",
 }: {
   product: Product;
   variant?: ProductCardVariant;
   eager?: boolean;
+  sizes?: string;
 }) {
   const { addItem } = useCart();
   const href = `/shop/${product.slug}`;
@@ -50,7 +52,7 @@ export function ProductCard({
             loading={eager ? "eager" : undefined}
             alt={product.title}
             fill
-            sizes="(max-width: 640px) 80vw, (max-width: 1024px) 40vw, 280px"
+            sizes={sizes}
             className="object-cover transition-transform duration-500 group-hover:scale-[1.035]"
           />
         </Link>
@@ -89,7 +91,7 @@ export function ProductCard({
             loading={eager ? "eager" : undefined}
           alt={product.title}
           fill
-          sizes="(max-width: 640px) 80vw, (max-width: 1024px) 40vw, 280px"
+          sizes={sizes}
           className="object-cover transition-transform duration-500 group-hover:scale-[1.035]"
         />
         </div>

@@ -58,7 +58,7 @@ export function RegisterForm() {
         </p>
       </div>
       <div className="z-10 w-full max-w-md">
-        <form onSubmit={submit}>
+        <form method="post" onSubmit={submit}>
           <FloatingInput
             id="name"
             label="Name"

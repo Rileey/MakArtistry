@@ -74,7 +74,7 @@ export default async function ProductPage({
         <Breadcrumb
           items={[
             { label: "Shop", href: "/shop" },
-            { label: product.category, href: `/shop#${product.categorySlug}` },
+            { label: product.category, href: `/shop/category/${product.categorySlug}` },
             { label: product.title },
           ]}
         />

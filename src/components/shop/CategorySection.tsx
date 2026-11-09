@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
 import type { Product, ShopCategory } from "@/lib/types";
+import { matchesCategoryTab } from "@/lib/catalog";
 import { ProductCard } from "./ProductCard";
 import { CategoryTabs } from "@/components/shared/CategoryTabs";
 
@@ -23,21 +25,16 @@ export function CategorySection({
     containScroll: "trimSnaps",
   });
 
-  const filtered = useMemo(
-    () =>
-      activeTab === "All"
-        ? products
-        : products.filter(
-            (p) =>
-              p.subtitle.toLowerCase().includes(activeTab.toLowerCase().replace(/s$/, "")) ||
-              activeTab.toLowerCase().includes(p.subtitle.toLowerCase())
-          ),
-    [activeTab, products]
-  );
+  const filtered = useMemo(() => products.filter((product) => matchesCategoryTab(product, activeTab)), [activeTab, products]);
 
   return (
     <section id={category.slug} className="scroll-mt-24">
-      <h2 className="font-display text-3xl font-medium md:text-[34px]">{category.name}</h2>
+      <h2 className="font-display text-3xl font-medium md:text-[34px]">
+        <Link href={`/shop/category/${category.slug}`} className="group inline-flex items-center gap-1.5 transition-colors hover:text-mauve">
+          {category.name}
+          <ChevronRight className="size-5 text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-mauve" strokeWidth={1.5} aria-hidden="true" />
+        </Link>
+      </h2>
 
       <CategoryTabs
         categories={category.tabs}

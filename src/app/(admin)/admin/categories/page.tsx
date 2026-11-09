@@ -3,6 +3,7 @@ import { AdminPageHeader, Panel, StatusPill, adminButtonClass, adminInputClass, 
 import { AdminForm, SubmitButton } from "@/components/admin/AdminFormControls";
 import { CategoryTabsInput } from "@/components/admin/CategoryTabsInput";
 import { requirePermission } from "@/lib/auth/dal";
+import { shopCategories } from "@/lib/data/products";
 import { prisma } from "@/lib/db";
 import { saveCategory } from "./actions";
 
@@ -13,7 +14,7 @@ export default async function CategoriesPage() {
   const categories = await prisma.productCategory.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { products: true } } } });
   return (
     <div>
-      <AdminPageHeader title="Categories" description="Storefront sections and the tabs shown inside them." />
+      <AdminPageHeader title="Categories" description="Shop sections, their pages and the filters shown inside them." />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section className="space-y-3">
           {categories.map((category) => (
@@ -33,6 +34,7 @@ export default async function CategoriesPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className={adminLabelClass}>Name<input name="name" defaultValue={category.name} required className={field} /></label>
                   <label className={adminLabelClass}>Slug<input name="slug" defaultValue={category.slug} required className={field} /></label>
+                  <label className={`${adminLabelClass} sm:col-span-2`}>Description<textarea name="description" rows={2} maxLength={300} defaultValue={category.description || shopCategories.find(({ slug }) => slug === category.slug)?.description} className={field} /></label>
                   <div className="sm:col-span-2">
                     <CategoryTabsInput labelClassName={adminLabelClass} initialTabs={Array.isArray(category.tabs) ? category.tabs.filter((tab): tab is string => typeof tab === "string") : ["All"]} />
                   </div>
@@ -60,6 +62,7 @@ export default async function CategoriesPage() {
               <input type="hidden" name="status" value="ACTIVE" />
               <label className={adminLabelClass}>Name<input name="name" required className={field} /></label>
               <label className={adminLabelClass}>Slug<input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" className={field} /></label>
+              <label className={adminLabelClass}>Description<textarea name="description" rows={2} maxLength={300} className={field} /></label>
               <CategoryTabsInput labelClassName={adminLabelClass} />
               <label className={adminLabelClass}>Card layout
                 <select name="variant" className={field}>

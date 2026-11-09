@@ -4,7 +4,7 @@ import type { Product, ProductField, PricingRule, ShopCategory } from "@/lib/typ
 import { databaseConfigured, prisma } from "@/lib/db";
 import { products as hardcodedProducts, shopCategories as hardcodedCategories } from "@/lib/data/products";
 import { validateProductConfiguration } from "@/lib/product-schema";
-import { mergePublishedCategories } from "@/lib/catalog";
+import { listedSections, mergePublishedCategories } from "@/lib/catalog";
 import { UNTRACKED_STOCK } from "@/lib/inventory";
 
 function fromKoboFields(fields: ReturnType<typeof validateProductConfiguration>["fields"]): ProductField[] { return fields.map((field) => ({ ...field, options: field.options?.map((option) => ({ ...option, priceDelta: option.priceDelta == null ? undefined : option.priceDelta / 100 })) })) as ProductField[]; }
@@ -49,6 +49,7 @@ export const getPublishedCategories = cache(async (): Promise<ShopCategory[]> =>
     const databaseCategories = rows.map((category) => ({
       slug: category.slug,
       name: category.name,
+      description: category.description,
       tabs: category.tabs as string[],
       variant: category.variant as ShopCategory["variant"],
       products: category.products.map(({ slug }) => slug),
@@ -63,3 +64,8 @@ export const getPublishedCategories = cache(async (): Promise<ShopCategory[]> =>
     return hardcodedCategories;
   }
 });
+
+export async function getShopSections() {
+  const [categories, products] = await Promise.all([getPublishedCategories(), getPublishedProducts()]);
+  return listedSections(categories, products);
+}

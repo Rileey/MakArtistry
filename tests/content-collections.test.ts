@@ -42,3 +42,13 @@ test("new collections accept their defaults", async () => {
   for (const row of defaultValues) validateContent(fieldsFor(getCollection("value")!), row);
   for (const row of defaultClientLogos) validateContent(fieldsFor(getCollection("client-logo")!), row);
 });
+
+test("optional portfolio fields accept empty values and a list of photos", () => {
+  const fields = getCollection("portfolio")!.fields;
+  const base = { title: "Asoebi Box", image: "https://x/a.webp", categories: ["Boxes & Packaging"], description: "", gallery: [], client: "", clientLogo: "", shopHref: "" };
+  assert.deepEqual(validateContent(fields, base).gallery, []);
+  assert.deepEqual(validateContent(fields, { ...base, gallery: ["https://x/b.webp"] }).gallery, ["https://x/b.webp"]);
+  assert.throws(() => validateContent(fields, { ...base, shopHref: "javascript:alert(1)" }));
+  assert.throws(() => validateContent(fields, { ...base, gallery: ["javascript:alert(1)"] }));
+  assert.throws(() => validateContent(fields, { ...base, image: "" }));
+});

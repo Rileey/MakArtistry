@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Crown } from "lucide-react";
 import { getDigitalCards, getShopText } from "@/lib/repositories/content";
 import { CategorySection } from "@/components/shop/CategorySection";
+import { CustomOrderBand } from "@/components/shop/CustomOrderBand";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { getPageHeader } from "@/lib/repositories/site-content";
-import { getPublishedCategories, getPublishedProducts } from "@/lib/repositories/products";
+import { getShopSections } from "@/lib/repositories/products";
 import { PublicEditLink } from "@/components/admin/PublicEditControls";
 
 export const metadata: Metadata = { title: "Shop" };
 
 export default async function ShopPage() {
-  const [managedHeader, products, shopCategories, digitalDesignCards, text] = await Promise.all([getPageHeader("shop"), getPublishedProducts(), getPublishedCategories(), getDigitalCards(), getShopText()]);
+  const [managedHeader, sections, digitalDesignCards, text] = await Promise.all([getPageHeader("shop"), getShopSections(), getDigitalCards(), getShopText()]);
   // A card sharing the banner file has to be eager too, or the browser sees a lazy copy of the LCP image.
   const bannerImage = managedHeader?.image ?? "/images/01JWXN19NV4VB518KCBX9BJ7EM.webp";
+
   return (
     <div className="relative">
       {/* Hero */}
@@ -54,36 +55,12 @@ export default async function ShopPage() {
 
       {/* Category sections */}
       <div className="mx-auto max-w-[1240px] space-y-24 px-5 py-16 md:px-8 lg:px-12 lg:py-20">
-        {shopCategories.map((category) => (
-          <CategorySection
-            key={category.slug}
-            category={category}
-            eagerImage={bannerImage}
-            products={category.products
-              .map((slug) => products.find((p) => p.slug === slug))
-              .filter((p) => p !== undefined)}
-          />
+        {sections.map(({ category, products }) => (
+          <CategorySection key={category.slug} category={category} eagerImage={bannerImage} products={products} />
         ))}
       </div>
 
-      {/* Custom Order band */}
-      <section className="bg-charcoal py-20 text-center text-white">
-        <div className="mx-auto max-w-xl px-5">
-          <Crown className="mx-auto h-8 w-8" strokeWidth={1} />
-          <h2 className="mt-4 font-display text-2xl font-medium">{text.customTitle}</h2>
-          <p className="mt-3 text-sm leading-relaxed text-white/70">
-            {text.customLineOne}
-            <br />
-            {text.customLineTwo}
-          </p>
-          <Link
-            href="/custom-order"
-            className="mt-6 inline-block bg-mauve px-6 py-2.5 text-sm font-medium transition-colors hover:bg-mauve-hover"
-          >
-            {text.customButton}
-          </Link>
-        </div>
-      </section>
+      <CustomOrderBand text={text} tone="dark" />
 
       {/* Digital Design */}
       <section id="digital-design" className="scroll-mt-24 py-20">

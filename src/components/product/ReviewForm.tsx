@@ -34,7 +34,7 @@ export function ReviewForm({ productSlug }: { productSlug: string }) {
   if (state === "done") return <p role="status" className="bg-canvas-soft px-4 py-3 text-sm">Thank you! Your review will appear once our team has checked it.</p>;
 
   return (
-    <form onSubmit={submit} className="max-w-xl space-y-4">
+    <form method="post" onSubmit={submit} className="max-w-xl space-y-4">
       <h3 className="font-display text-lg font-medium">Write a review</h3>
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">Your rating</legend>

@@ -478,6 +478,7 @@ export const shopCategories: ShopCategory[] = [
   {
     slug: "boxes-and-packaging",
     name: "Boxes and Packaging",
+    description: "Keep every gift special in our handcrafted boxes and packaging.",
     tabs: ["All", "Lid Boxes", "Shoulder Boxes", "Acrylic Boxes", "Flip Boxes", "Drawer Boxes"],
     variant: "editorial",
     products: ["gift-box", "wedding-box", "mailing-box", "paper-bags"],
@@ -485,6 +486,7 @@ export const shopCategories: ShopCategory[] = [
   {
     slug: "cards-and-prints",
     name: "Cards & Prints",
+    description: "Say it beautifully with our artisan-crafted cards and prints.",
     tabs: ["All", "Game Sets", "Greeting Cards", "Invitation Cards", "Acrylic Cards"],
     variant: "editorial",
     products: ["classic-game-set", "custom-illustration", "invitation-card", "classic-acrylic"],
@@ -492,6 +494,7 @@ export const shopCategories: ShopCategory[] = [
   {
     slug: "journals",
     name: "Journals",
+    description: "Capture memories in our artisan-crafted journals.",
     tabs: ["All", "Gun Collection", "Mak Collection", "Sketchbook"],
     variant: "commerce",
     products: ["astronaut-book", "silhouette-book", "korra-book", "mountain-book"],

@@ -136,7 +136,7 @@ export const FAQ_CATEGORIES = ["General", "Products", "Services", "Shipping", "D
 
 export type FaqItem = { id: string; category: string; question: string; answer: string; showOnHome: boolean; homeOrder: number };
 export type TestimonialItem = { id: string; name: string; company: string; quote: string; avatar: string };
-export type PortfolioEntry = { id: string; title: string; image: string; width: number; height: number; categories: string[] };
+export type PortfolioEntry = { id: string; title: string; image: string; width: number; height: number; categories: string[]; description?: string; gallery?: string[]; client?: string; clientLogo?: string; shopHref?: string };
 export type DigitalCard = { id: string; title: string; description: string; image: string; href: string };
 export type TeamMember = { id: string; name: string; role: string; image: string };
 export type LegalContent = { title: string; updated: string; body: ArticleDoc };
@@ -293,6 +293,7 @@ export const defaultShopText = {
   digitalHeading: "Digital Design",
   digitalIntro: "From unique wedding logos to captivating custom illustrations and brand-centric logos, unlock a realm of artistic expression that enhances your visual identity, creating a memorable and lasting impression.",
   digitalButton: "View Options",
+  needMoreHeading: "Need More?",
   quote: "Life is our greatest masterpiece; add a touch of art to make it truly special.",
   quoteAuthor: "Kara Akinjofunla",
   quoteRole: "Creative Director, Mak Artistry",
@@ -300,6 +301,8 @@ export const defaultShopText = {
 
 export const defaultInspiredText = {
   title: "Get Inspired text",
+  gridHeading: "View our portfolio",
+  quoteRole: "",
   quoteLineOne: "Design is not just about making something visually appealing",
   quoteLineTwo: "but also making it meaningful.",
   quoteAuthor: "Dieter Rams",

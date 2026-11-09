@@ -19,7 +19,7 @@ export default async function GetInspiredPage() {
         crumbs={[{ label: "Get Inspired" }]}
         image="/images/01JX65CE0WHFZRHZY9T5986SR8.webp"
       />
-      <PortfolioGrid items={items} />
+      <PortfolioGrid items={items} heading={text.gridHeading} />
       <section className="relative flex min-h-64 w-full items-center justify-center overflow-hidden px-5 py-12 text-center md:py-16">
         <div aria-hidden="true" className="absolute inset-0 bg-[url('/images/bg-main2.svg')] bg-center bg-no-repeat opacity-20" />
         <blockquote className="relative max-w-4xl pt-14">
@@ -28,7 +28,10 @@ export default async function GetInspiredPage() {
             {text.quoteLineOne}
             <br className="hidden sm:block" /> {text.quoteLineTwo}
           </p>
-          <cite className="mt-3 block font-body text-sm not-italic uppercase text-ink/90">{text.quoteAuthor}</cite>
+          <cite className="mt-3 block font-body text-sm not-italic uppercase text-ink/90">
+            {text.quoteAuthor}
+            {text.quoteRole && <span className="block text-xs normal-case text-ink-soft">{text.quoteRole}</span>}
+          </cite>
         </blockquote>
       </section>
     </div>

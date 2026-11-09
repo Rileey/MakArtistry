@@ -68,6 +68,7 @@ export function ContactForm() {
 
   return (
     <form
+      method="post"
       onSubmit={submit}
       className="flex flex-col items-center gap-6 self-stretch font-body font-[450]"
     >

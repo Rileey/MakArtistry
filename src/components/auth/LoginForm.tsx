@@ -48,7 +48,7 @@ export function LoginForm() {
         </p>
       </div>
       <div className="z-10 w-full max-w-md">
-        <form onSubmit={submit}>
+        <form method="post" onSubmit={submit}>
           <FloatingInput
             id="email"
             label="Email"

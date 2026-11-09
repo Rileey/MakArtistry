@@ -19,7 +19,7 @@ function collectionOr404(key: unknown) {
 
 function refresh(collection: ContentCollection) {
   if (collection.singleton) revalidatePath("/", "layout");
-  for (const path of collection.paths) revalidatePath(path);
+  for (const path of collection.paths) revalidatePath(path, path.includes("[") ? "page" : undefined);
   revalidatePath(`/admin/content/${collection.key}`);
 }
 
@@ -43,10 +43,15 @@ async function writeSaveContentItem(formData: FormData) {
     if (field.type === "checkbox") raw[field.name] = value === "on";
     else if (field.type === "multiselect") raw[field.name] = formData.getAll(field.name).map(String);
     else if (field.type === "rich") raw[field.name] = JSON.parse(z.string().parse(value));
+    else if (field.type === "images") {
+      const ids = formData.getAll(field.name).map(String);
+      const media = await prisma.mediaAsset.findMany({ where: { id: { in: ids }, kind: "IMAGE" }, select: { id: true, secureUrl: true } });
+      raw[field.name] = ids.map((mediaId) => media.find(({ id }) => id === mediaId)?.secureUrl).filter(Boolean);
+    }
     else if (field.type === "image") {
       const media = value ? await prisma.mediaAsset.findFirst({ where: { id: String(value), kind: "IMAGE" } }) : null;
       raw[field.name] = media?.secureUrl ?? existing[field.name] ?? "";
-      if (media?.width && media.height) Object.assign(sizes, { width: media.width, height: media.height });
+      if (field.name === "image" && media?.width && media.height) Object.assign(sizes, { width: media.width, height: media.height });
     } else raw[field.name] = value ?? "";
   }
   const data = { ...existing, ...validateContent(fields, raw), ...(collection.key === "portfolio" ? { width: sizes.width ?? existing.width ?? 1200, height: sizes.height ?? existing.height ?? 1200 } : {}) };

@@ -33,9 +33,9 @@ const SHOP_GROUP: NavGroup = {
     {
       eyebrow: "BY CATEGORY",
       links: [
-        { label: "Boxes & Packaging", href: "/shop#boxes-and-packaging" },
-        { label: "Cards & Prints", href: "/shop#cards-and-prints" },
-        { label: "Journals", href: "/shop#journals" },
+        { label: "Boxes & Packaging", href: "/shop/category/boxes-and-packaging" },
+        { label: "Cards & Prints", href: "/shop/category/cards-and-prints" },
+        { label: "Journals", href: "/shop/category/journals" },
         { label: "Digital Design", href: "/shop#digital-design" },
       ],
     },

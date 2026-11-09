@@ -102,7 +102,7 @@ export default function CheckoutPage() {
     <div className="mx-auto max-w-[1100px] px-5 py-12 md:px-8">
       <h1 className="font-display text-4xl font-medium">Checkout</h1>
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[1fr_minmax(340px,0.8fr)]">
-        <form onSubmit={submit} className="space-y-5">
+        <form method="post" onSubmit={submit} className="space-y-5">
           <h2 className="font-display text-lg font-medium">Shipping details</h2>
           <div>
             <label htmlFor="o-email" className="mb-1.5 block text-sm font-medium">Email Address</label>

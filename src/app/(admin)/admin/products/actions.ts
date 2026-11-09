@@ -85,7 +85,7 @@ async function writeSaveProduct(formData: FormData) {
     await tx.auditLog.create({ data: { actorId: principal.id, action: current ? `product.${status.toLowerCase()}` : "product.created", entityType: "Product", entityId: saved.id, beforeData: current ? { slug: current.slug, title: current.title, status: current.status, isAvailable: current.isAvailable, availableQuantity: current.availableQuantity } : undefined, afterData: { slug: saved.slug, title: saved.title, status: saved.status, isAvailable: saved.isAvailable, availableQuantity: saved.availableQuantity }, ...metadata } });
     return saved;
   });
-  revalidatePath("/"); revalidatePath("/shop"); revalidatePath(`/shop/${product.slug}`); revalidatePath("/admin/products"); revalidatePath("/admin/categories");
+  revalidatePath("/"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page"); revalidatePath(`/shop/${product.slug}`); revalidatePath("/admin/products"); revalidatePath("/admin/categories");
   redirect(`/admin/products/${product.id}`);
 }
 
@@ -98,7 +98,7 @@ export async function deleteProduct(formData: FormData) {
   if (historicalItems > 0) throw new FormError("This product has order history and must remain archived.");
   const metadata = await requestAuditMetadata();
   await prisma.$transaction(async (tx) => { await tx.product.delete({ where: { id } }); await tx.auditLog.create({ data: { actorId: principal.id, action: "product.deleted", entityType: "Product", entityId: id, beforeData: { slug: product.slug, title: product.title, status: product.status }, ...metadata } }); });
-  revalidatePath("/admin/products"); revalidatePath("/shop");
+  revalidatePath("/admin/products"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page");
   redirect("/admin/products");
 }
 
@@ -110,5 +110,5 @@ export async function moveProduct(formData: FormData) {
   if (!neighbor) return;
   const metadata = await requestAuditMetadata();
   await prisma.$transaction(async (tx) => { await tx.product.update({ where: { id: current.id }, data: { sortOrder: neighbor.sortOrder } }); await tx.product.update({ where: { id: neighbor.id }, data: { sortOrder: current.sortOrder } }); await tx.auditLog.create({ data: { actorId: principal.id, action: "product.reordered", entityType: "Product", entityId: current.id, afterData: { direction: parsed.direction }, ...metadata } }); });
-  revalidatePath("/admin/products"); revalidatePath("/shop");
+  revalidatePath("/admin/products"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page");
 }

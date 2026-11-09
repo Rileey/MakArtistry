@@ -92,7 +92,7 @@ export function Footer({ site }: { site: SiteDetails }) {
             {state === "done" ? (
               <p className="my-2 text-sm text-champagne">Thank you for subscribing!</p>
             ) : (
-              <form className="mx-0 my-2 w-full sm:w-80" onSubmit={subscribe}>
+              <form method="post" className="mx-0 my-2 w-full sm:w-80" onSubmit={subscribe}>
                 <label className="sr-only mb-2 text-sm font-medium" htmlFor="subscribe">
                   Subscribe
                 </label>

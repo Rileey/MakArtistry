@@ -91,6 +91,7 @@ export interface CartItem {
 export interface ShopCategory {
   slug: string;
   name: string;
+  description?: string;
   tabs: string[];
   variant: ProductCardVariant;
   products: string[];
