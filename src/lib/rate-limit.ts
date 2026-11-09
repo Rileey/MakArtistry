@@ -7,7 +7,7 @@ const HOUR = 3_600_000;
 
 // Per visitor, per hour. Mobile networks put many people behind one address,
 // so these leave room for several real customers sharing it.
-const HOURLY_LIMITS = { contact: 10, customOrder: 10, newsletter: 20, order: 20, register: 10 };
+const HOURLY_LIMITS = { contact: 10, customOrder: 10, newsletter: 20, order: 20, register: 10, passwordReset: 10, passwordResetSave: 20 };
 
 // Returns the response to send when the visitor is over their limit, otherwise null.
 export async function rateLimited(request: Request, scope: keyof typeof HOURLY_LIMITS) {

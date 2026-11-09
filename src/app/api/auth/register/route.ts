@@ -3,18 +3,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { rateLimited } from "@/lib/rate-limit";
+import { passwordProblem } from "@/lib/password-policy";
 
 const registrationSchema = z
   .object({
     name: z.string().trim().min(2).max(100),
     email: z.string().trim().toLowerCase().email().max(254),
-    password: z
-      .string()
-      .min(10)
-      .max(200)
-      .regex(/[a-z]/, "Include a lowercase letter")
-      .regex(/[A-Z]/, "Include an uppercase letter")
-      .regex(/\d/, "Include a number"),
+    password: z.string().superRefine((password, context) => {
+      const problem = passwordProblem(password, "CUSTOMER");
+      if (problem) context.addIssue({ code: "custom", message: problem });
+    }),
     confirm: z.string(),
     terms: z.literal(true),
   })

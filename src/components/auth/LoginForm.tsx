@@ -11,7 +11,7 @@ import {
   SubmitButton,
 } from "@/components/shared/FloatingFields";
 
-export function LoginForm() {
+export function LoginForm({ notice }: { notice?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -48,6 +48,7 @@ export function LoginForm() {
         </p>
       </div>
       <div className="z-10 w-full max-w-md">
+        {notice && <p role="status" className="mb-6 rounded-sm border border-mauve/30 bg-mauve-pale/40 px-4 py-3 text-sm text-ink">{notice}</p>}
         <form method="post" onSubmit={submit}>
           <FloatingInput
             id="email"
@@ -91,7 +92,7 @@ export function LoginForm() {
               <span className="ms-2 text-sm text-ink-soft">Remember me</span>
             </label>
             <Link
-              href="/contact"
+              href="/forgot-password"
               className="rounded-md text-sm text-ink-soft underline hover:text-mauve-deep focus:outline-none focus:ring-2 focus:ring-mauve-soft focus:ring-offset-2"
             >
               Forgot your password?
