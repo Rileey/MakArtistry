@@ -5,14 +5,14 @@ import type { PortfolioEntry } from "../src/lib/data/content-defaults";
 
 const project = (id: string, extra: Partial<PortfolioEntry> = {}): PortfolioEntry => ({ id, title: id, image: `https://x/${id}.webp`, width: 1, height: 1, categories: ["Journals"], ...extra });
 
-test("masonrySpan gives each tile enough rows for its photo and no more than one extra row", () => {
+test("masonrySpan fits each photo plus the gap, with under a pixel to spare", () => {
+  assert.equal(MASONRY_ROW, 1);
   for (const [width, height] of [[3024, 4032], [2672, 2791], [1170, 1276], [2268, 4032], [100, 1]]) {
     for (const [column, gap] of [[328, 12], [175, 8]]) {
-      const span = masonrySpan(width, height, column, gap);
-      const room = span * MASONRY_ROW + (span - 1) * gap;
+      const room = masonrySpan(width, height, column, gap) - gap;
       const photo = column * (height / width);
-      assert.ok(room >= photo, `${width}x${height} fits in ${span} rows`);
-      assert.ok(room - photo < MASONRY_ROW + gap, `${width}x${height} wastes under one row`);
+      assert.ok(room >= photo, `${width}x${height} fits`);
+      assert.ok(room - photo < 1, `${width}x${height} wastes under a pixel`);
     }
   }
 });

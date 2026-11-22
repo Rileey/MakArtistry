@@ -378,7 +378,8 @@ h4,
   opacity: 0.42;
 }
 
-.mak-art-bg > * {
+/* Dialogs are left out: one inside this section must stay fixed to the screen, not the page. */
+.mak-art-bg > :not(dialog) {
   position: relative;
   z-index: 1;
 }

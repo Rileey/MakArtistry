@@ -2,13 +2,14 @@ import type { PortfolioEntry } from "@/lib/data/content-defaults";
 
 export const PORTFOLIO_FIRST_LOAD = 16;
 export const PORTFOLIO_LOAD_MORE = 4;
-export const MASONRY_ROW = 10;
+export const MASONRY_ROW = 1;
 
-// Each tile spans enough short grid rows to fit its photo at the column width, so tiles keep their
-// own shape and still read across in order.
+// The grid has 1px rows and no row gap. Each tile spans its photo's height plus the gap, which it
+// keeps as padding underneath, so every gap in a column is the same. Dense placement then puts each
+// tile in the shortest column.
 export function masonrySpan(width: number, height: number, columnWidth: number, gap: number) {
   const tileHeight = columnWidth * (height / width);
-  return Math.max(1, Math.ceil((tileHeight + gap) / (MASONRY_ROW + gap)));
+  return Math.max(1, Math.ceil(tileHeight + gap));
 }
 
 export function projectImages(item: PortfolioEntry) {

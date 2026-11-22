@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type SyntheticEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { ModalShell } from "@/components/shared/ModalShell";
@@ -19,6 +19,14 @@ export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: 
   const item = items[at.project];
   const images = projectImages(item);
   const canStep = items.length > 1 || images.length > 1;
+  // The photo area takes each photo's own shape, so the thumbnails sit right beside it. The main
+  // photo's size is known up front; the others are learned as their thumbnails load.
+  const [ratios, setRatios] = useState<Record<string, number>>({});
+  const current = images[at.image];
+  const ratio = ratios[current] ?? (at.image === 0 && item.width && item.height ? item.width / item.height : 4 / 5);
+  const learnRatio = (src: string) => ({ currentTarget }: SyntheticEvent<HTMLImageElement>) => {
+    if (currentTarget.naturalWidth && currentTarget.naturalHeight) setRatios((known) => (known[src] ? known : { ...known, [src]: currentTarget.naturalWidth / currentTarget.naturalHeight }));
+  };
 
   function step(next: 1 | -1) {
     setDirection(next);
@@ -34,7 +42,7 @@ export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: 
 
   const offset = reduceMotion ? 0 : 24;
   return (
-    <ModalShell labelledBy={titleId} trigger={trigger} onClose={onClose} className="max-w-[min(64rem,100%)]">
+    <ModalShell labelledBy={titleId} trigger={trigger} onClose={onClose} className="max-w-[min(76rem,100%)]">
       <div
         className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-3 overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:gap-8"
         onKeyDown={(event) => {
@@ -42,27 +50,25 @@ export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: 
           if (event.key === "ArrowLeft" && canStep) step(-1);
         }}
       >
-        <div className="mak-modal relative rounded-md px-4 pb-5 pt-14 sm:px-16 sm:py-12">
+        <div className="mak-modal relative rounded-md px-4 pb-5 pt-14 [--stage:min(46dvh,28rem)] sm:px-20 sm:py-12 sm:[--stage:clamp(16rem,calc(100dvh-21rem),40rem)]">
           <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full transition-[color,background-color,transform] duration-100 hover:bg-canvas-soft hover:text-mauve active:scale-90">
             <X className="size-5" strokeWidth={1.5} />
           </button>
           {canStep && (
             <>
-              <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className={`${arrowClass} left-1 sm:left-4`}><ChevronLeft className="size-5" strokeWidth={1.5} /></button>
-              <button type="button" onClick={() => step(1)} aria-label="Next photo" className={`${arrowClass} right-1 sm:right-4`}><ChevronRight className="size-5" strokeWidth={1.5} /></button>
+              <button type="button" onClick={() => step(-1)} aria-label="Previous photo" className={`${arrowClass} left-1 sm:left-6`}><ChevronLeft className="size-5" strokeWidth={1.5} /></button>
+              <button type="button" onClick={() => step(1)} aria-label="Next photo" className={`${arrowClass} right-1 sm:right-6`}><ChevronRight className="size-5" strokeWidth={1.5} /></button>
             </>
           )}
           <div className="flex flex-col-reverse items-center justify-center gap-3 sm:flex-row sm:items-start sm:gap-5">
-            {images.length > 1 && (
-              <div role="group" aria-label="Photos" className="flex gap-2 sm:flex-col">
+            <div role="group" aria-label="Photos" className={`flex max-w-full shrink-0 gap-2 overflow-x-auto p-1 sm:max-h-[var(--stage)] sm:flex-col sm:gap-3 sm:overflow-y-auto sm:overflow-x-hidden ${images.length > 1 ? "" : "max-sm:hidden"}`}>
                 {images.map((image, index) => (
-                  <button key={image} type="button" onClick={() => { setDirection(index > at.image ? 1 : -1); setAt({ project: at.project, image: index }); }} aria-label={`Photo ${index + 1} of ${images.length}`} aria-current={index === at.image ? "true" : undefined} className={`relative size-11 overflow-hidden rounded-sm ring-offset-2 ring-offset-canvas transition-[opacity,box-shadow,transform] duration-150 active:scale-95 sm:size-12 ${index === at.image ? "opacity-100 ring-1 ring-ink" : "opacity-60 hover:opacity-100"}`}>
-                    <Image src={image} alt="" fill sizes="48px" className="object-cover" />
+                  <button key={image} type="button" onClick={() => { setDirection(index > at.image ? 1 : -1); setAt({ project: at.project, image: index }); }} aria-label={`Photo ${index + 1} of ${images.length}`} aria-current={index === at.image ? "true" : undefined} className={`relative size-14 shrink-0 overflow-hidden rounded-sm ring-offset-2 ring-offset-canvas transition-[opacity,box-shadow,transform] duration-150 active:scale-95 sm:size-20 lg:size-24 ${index === at.image ? "opacity-100 ring-1 ring-ink" : "opacity-60 hover:opacity-100"}`}>
+                    <Image src={image} alt="" fill sizes="96px" onLoad={learnRatio(image)} className="object-cover" />
                   </button>
                 ))}
-              </div>
-            )}
-            <div className="relative h-[42dvh] w-full max-w-md overflow-hidden sm:h-[min(52dvh,26rem)]">
+            </div>
+            <div className="relative min-w-0 overflow-hidden transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ height: "var(--stage)", width: `min(100%, calc(var(--stage) * ${ratio.toFixed(4)}))` }}>
               <AnimatePresence initial={false} custom={direction}>
                 <motion.div
                   key={`${item.id}-${at.image}`}
@@ -77,7 +83,7 @@ export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: 
                   onDragEnd={swipe}
                   className="absolute inset-0 touch-pan-y"
                 >
-                  <Image src={images[at.image]} alt={at.image === 0 ? item.title : `${item.title}, photo ${at.image + 1}`} fill draggable={false} sizes="(max-width: 640px) 90vw, 448px" className="pointer-events-none object-contain" />
+                  <Image src={images[at.image]} alt={at.image === 0 ? item.title : `${item.title}, photo ${at.image + 1}`} fill draggable={false} sizes="(max-width: 640px) 90vw, 960px" onLoad={learnRatio(images[at.image])} className="pointer-events-none object-contain" />
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -86,7 +92,7 @@ export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: 
 
         <div className="mak-modal grid gap-5 rounded-md px-5 py-6 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-12 sm:px-12 sm:py-8">
           <div aria-live="polite">
-            <h2 id={titleId} className="font-display text-xl font-medium">{item.title}</h2>
+            <h2 id={titleId} className="font-display text-2xl font-medium">{item.title}</h2>
             {item.categories.length > 0 && <p className="mt-0.5 text-xs text-ink-soft">{item.categories.join(", ")}</p>}
             {item.description && <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-soft">{item.description}</p>}
           </div>

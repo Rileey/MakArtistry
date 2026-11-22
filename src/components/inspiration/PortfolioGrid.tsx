@@ -67,12 +67,13 @@ export function PortfolioGrid({ items, heading }: { items: PortfolioEntry[]; hea
           <CategoryTabs categories={PORTFOLIO_CATEGORIES} active={category} onChange={changeCategory} ariaLabel="Portfolio categories" />
         </div>
 
-        <ul key={category} ref={grid} className="grid w-full auto-rows-[10px] grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
+        <ul key={category} ref={grid} className="grid w-full grid-flow-row-dense auto-rows-[1px] grid-cols-2 gap-x-2 sm:gap-x-3 md:grid-cols-3 lg:grid-cols-4">
           {shown.map((item, index) => (
             <PortfolioTile
               key={item.id}
               item={item}
               span={columns ? masonrySpan(item.width, item.height, columns.width, columns.gap) : null}
+              gap={columns?.gap ?? 0}
               delay={(index % PORTFOLIO_FIRST_LOAD) * 50}
               eager={index < 4}
               onOpen={(event) => setOpen({ at: { project: index, image: 0 }, trigger: event.currentTarget })}
@@ -90,10 +91,10 @@ export function PortfolioGrid({ items, heading }: { items: PortfolioEntry[]; hea
 }
 
 // Hidden until its rows are known, then it rises into place, a little after the tile before it.
-function PortfolioTile({ item, span, delay, eager, onOpen }: { item: PortfolioEntry; span: number | null; delay: number; eager: boolean; onOpen: (event: MouseEvent<HTMLButtonElement>) => void }) {
+function PortfolioTile({ item, span, gap, delay, eager, onOpen }: { item: PortfolioEntry; span: number | null; gap: number; delay: number; eager: boolean; onOpen: (event: MouseEvent<HTMLButtonElement>) => void }) {
   return (
     <li
-      style={{ gridRowEnd: span ? `span ${span}` : undefined, transitionDelay: `${delay}ms` }}
+      style={{ gridRowEnd: span ? `span ${span}` : undefined, paddingBottom: gap, transitionDelay: `${delay}ms` }}
       className={`transition-[opacity,transform] duration-400 ease-out motion-reduce:transform-none ${span ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
     >
       <button
@@ -101,9 +102,9 @@ function PortfolioTile({ item, span, delay, eager, onOpen }: { item: PortfolioEn
         onClick={onOpen}
         data-portfolio-tile
         aria-label={`View portfolio item: ${item.title}`}
-        className="group block w-full overflow-hidden rounded-lg bg-mauve-pale/25 text-left shadow-sm transition-all duration-300 hover:scale-[1.02] hover:shadow-lg focus-visible:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve active:scale-[0.98]"
+        className="group block h-full w-full overflow-hidden rounded-lg bg-mauve-pale/25 text-left shadow-sm transition-all duration-300 hover:scale-[1.02] hover:shadow-lg focus-visible:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve active:scale-[0.98]"
       >
-        <div className="relative overflow-hidden">
+        <div className="relative h-full overflow-hidden">
           <Image
             src={item.image}
             alt={item.title}
@@ -111,12 +112,11 @@ function PortfolioTile({ item, span, delay, eager, onOpen }: { item: PortfolioEn
             height={item.height}
             loading={eager ? "eager" : undefined}
             sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
-            className="h-auto w-full object-cover transition-transform duration-700 group-hover:scale-105 group-focus-visible:scale-105"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 group-focus-visible:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-charcoal/20 to-canvas opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-            <h3 className="absolute inset-x-0 bottom-0 px-3 pb-3 font-display text-base font-medium capitalize tracking-normal text-ink sm:text-lg md:px-6 md:pb-6 md:text-xl">
-              {item.title}
-            </h3>
+          <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#D9BACA]/90 via-[#D9BACA]/75 to-[#D9BACA]/25 px-3 pb-3 opacity-0 backdrop-blur-md transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 md:px-6 md:pb-6">
+            <h3 className="font-display text-sm font-medium uppercase leading-tight tracking-[0.02em] text-ink sm:text-base md:text-xl">{item.title}</h3>
+            {item.categories.length > 0 && <p className="mt-1.5 text-xs font-semibold text-ink-soft md:text-sm">{item.categories.join(", ")}</p>}
           </div>
         </div>
       </button>

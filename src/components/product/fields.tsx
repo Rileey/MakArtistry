@@ -138,20 +138,21 @@ export function ToggleField({ field, value, onChange }: FieldProps) {
     <div className="flex items-center justify-between gap-4">
       <span className="text-sm font-medium">{field.label}</span>
       <button
+        type="button"
         role="switch"
         aria-checked={on}
         aria-label={field.label}
         onClick={() => onChange(!on)}
-        className={`relative h-6 w-11 rounded-full transition-colors duration-200 ${
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve ${
           on ? "bg-mauve" : "bg-line-strong"
         }`}
       >
         <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
+          aria-hidden="true"
+          className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 motion-reduce:transition-none ${
             on ? "translate-x-[22px]" : "translate-x-0.5"
           }`}
         />
-        <span className="sr-only">{on ? "Yes" : "No"}</span>
       </button>
     </div>
   );
