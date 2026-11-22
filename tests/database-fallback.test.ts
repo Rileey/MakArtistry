@@ -39,3 +39,15 @@ test("any other failure keeps the full error", () => {
   });
   assert.deepEqual(seen, { warn: 0, error: 2 });
 });
+
+// Seen on 2026-11-16: once the database stopped answering, every other read on the home page
+// waited 10 seconds for a free connection and failed with P2024, one full error per read.
+test("waiting too long for a connection counts as the database being unavailable", () => {
+  const poolTimeout = new Prisma.PrismaClientKnownRequestError("Timed out fetching a new connection from the connection pool. More info: http://pris.ly/d/connection-pool (Current connection pool timeout: 10, connection limit: 5)", { code: "P2024", clientVersion: "6" });
+  assert.equal(isDatabaseUnreachable(poolTimeout), true);
+  const seen = capture(() => {
+    reportFallback("the faq list", poolTimeout, 50_000_000);
+    for (let read = 1; read < 8; read += 1) reportFallback("the home page text", poolTimeout, 50_000_000 + read);
+  });
+  assert.deepEqual(seen, { warn: 1, error: 0 });
+});

@@ -75,6 +75,22 @@ export function tagGroups(tags: ShopTag[], kind: ShopTagKind, products: Product[
   return tags.filter((tag) => tag.kind === kind).map((tag) => tagGroup(tag, products, categories)).filter((group) => group.products.length > 0);
 }
 
+const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// The header search. Every word has to appear in the title, category, subtitle, description or a tag
+// the product carries. Products whose title matches every word come first, otherwise shop order holds.
+export function searchProducts(products: Product[], query: string, tags: Pick<ShopTag, "name" | "products">[] = []) {
+  const words = fold(query).split(/[^a-z0-9]+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const matches = products.filter((product) => {
+    const tagNames = tags.filter((tag) => tag.products.includes(product.slug)).map(({ name }) => name);
+    const text = fold([product.title, product.category, product.subtitle, product.description, ...tagNames].join(" "));
+    return words.every((word) => text.includes(word));
+  });
+  const inTitle = (product: Product) => words.every((word) => fold(product.title).includes(word));
+  return [...matches.filter(inTitle), ...matches.filter((product) => !inTitle(product))];
+}
+
 export function matchesCategoryTab(product: Product, tab: string) {
   if (tab === "All") return true;
   const subtitle = product.subtitle.toLowerCase();

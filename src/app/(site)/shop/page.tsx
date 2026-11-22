@@ -7,14 +7,23 @@ import { CustomOrderBand } from "@/components/shop/CustomOrderBand";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { getPageHeader } from "@/lib/repositories/site-content";
 import { getCategoryGroups, getPublishedCategories, getPublishedProducts, getShopTags } from "@/lib/repositories/products";
-import { tagGroups, type ShopGroup } from "@/lib/catalog";
+import { searchProducts, tagGroups, type ShopGroup } from "@/lib/catalog";
+import { ProductCard } from "@/components/shop/ProductCard";
+import type { Product } from "@/lib/types";
 import { ShopViewSwitch, type ShopView } from "@/components/shop/ShopViewSwitch";
 import { PublicEditLink } from "@/components/admin/PublicEditControls";
 
-export const metadata: Metadata = { title: "Shop" };
+type ShopSearchParams = { view?: string; q?: string | string[] };
+const searchQuery = (q: ShopSearchParams["q"]) => (Array.isArray(q) ? q[0] : q ?? "").trim().slice(0, 100);
 
-export default async function ShopPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const [managedHeader, categoryRows, tags, products, categories, digitalDesignCards, text, { view: requested }] = await Promise.all([getPageHeader("shop"), getCategoryGroups(), getShopTags(), getPublishedProducts(), getPublishedCategories(), getDigitalCards(), getShopText(), searchParams]);
+// Search results are not pages of their own, so they stay out of search engines.
+export async function generateMetadata({ searchParams }: { searchParams: Promise<ShopSearchParams> }): Promise<Metadata> {
+  const query = searchQuery((await searchParams).q);
+  return query ? { title: `Search: ${query}`, robots: { index: false } } : { title: "Shop" };
+}
+
+export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopSearchParams> }) {
+  const [managedHeader, categoryRows, tags, products, categories, digitalDesignCards, text, { view: requested, q }] = await Promise.all([getPageHeader("shop"), getCategoryGroups(), getShopTags(), getPublishedProducts(), getPublishedCategories(), getDigitalCards(), getShopText(), searchParams]);
   // A view is offered only once something is tagged for it, so a visitor never lands on an empty view.
   const views: Record<ShopView, ShopGroup[]> = {
     category: categoryRows,
@@ -24,6 +33,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const offered = (Object.keys(views) as ShopView[]).filter((view) => views[view].length > 0);
   const view: ShopView = offered.includes(requested as ShopView) ? (requested as ShopView) : "category";
   const sections = views[view];
+  const query = searchQuery(q);
+  const results = query ? searchProducts(products, query, tags) : [];
   // A card sharing the banner file has to be eager too, or the browser sees a lazy copy of the LCP image.
   const bannerImage = managedHeader?.image ?? "/images/01JWXN19NV4VB518KCBX9BJ7EM.webp";
 
@@ -64,6 +75,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         className="pointer-events-none absolute inset-x-0 top-[320px] -z-10 h-[1200px] bg-[url('/images/bg-main2.svg')] bg-top bg-no-repeat opacity-60"
       />
 
+      {query ? <SearchResults query={query} results={results} eagerImage={bannerImage} /> : <>
       {/* Category sections */}
       {/* Its own block, closer to the rows it controls than the rows are to each other. */}
       {offered.length > 1 && (
@@ -76,9 +88,12 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           <CategorySection key={`${view}-${group.slug}`} group={group} eagerImage={bannerImage} />
         ))}
       </div>
+      </>}
 
       <CustomOrderBand text={text} tone="dark" />
 
+      {/* A search shows only its results, then the way to a custom order. */}
+      {!query && <>
       {/* Digital Design */}
       <section id="digital-design" className="scroll-mt-24 py-20">
         <div className="mx-auto max-w-[1240px] px-5 md:px-8 lg:px-12">
@@ -130,6 +145,35 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           </p>
         </div>
       </section>
+      </>}
     </div>
+  );
+}
+
+function SearchResults({ query, results, eagerImage }: { query: string; results: Product[]; eagerImage: string }) {
+  return (
+    <section aria-labelledby="search-heading" className="mx-auto max-w-[1240px] px-5 py-16 md:px-8 lg:px-12 lg:py-20">
+      <h2 id="search-heading" className="font-display text-3xl font-medium md:text-[34px]">Results for “{query}”</h2>
+      <p role="status" className="mt-2 text-sm text-ink-soft">{results.length === 1 ? "1 product" : `${results.length} products`}</p>
+      <form action="/shop" role="search" className="mt-6 flex max-w-lg items-center gap-3">
+        <label htmlFor="shop-search" className="sr-only">Search the shop</label>
+        <input id="shop-search" name="q" type="search" defaultValue={query} className="h-11 min-w-0 flex-1 border border-line bg-surface px-3 text-sm focus:border-mauve focus:outline-none" />
+        <button type="submit" className="h-11 bg-mauve px-5 text-sm font-medium text-white transition-colors hover:bg-mauve-hover active:scale-[0.98]">Search</button>
+        <Link href="/shop" className="text-sm text-ink-soft underline underline-offset-2 hover:text-mauve">Clear</Link>
+      </form>
+      {results.length > 0 ? (
+        <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+          {results.map((product) => <ProductCard key={product.slug} product={product} eager={product.images[0] === eagerImage} sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 280px" />)}
+        </div>
+      ) : (
+        <div className="mt-10 max-w-lg">
+          <p className="text-sm leading-relaxed text-ink-soft">Nothing in the shop matches that. Try a shorter word, browse everything, or tell us what you have in mind.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href="/shop" className="border border-ink px-5 py-2 text-xs font-medium transition-colors hover:bg-charcoal hover:text-white">Browse the shop</Link>
+            <Link href="/custom-order" className="bg-mauve px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-mauve-hover">Request a custom order</Link>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

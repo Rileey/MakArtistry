@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LIMIT_MESSAGE } from "@/lib/rate-limit-message";
+import { contactProblem } from "@/lib/contact";
 import { Check } from "lucide-react";
 import {
   FloatingInput,
@@ -38,6 +39,12 @@ export function ContactForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const invalid = contactProblem(form);
+    if (invalid) {
+      setProblem(invalid);
+      setState("error");
+      return;
+    }
     setState("submitting");
     try {
       const res = await fetch("/api/contact", {
@@ -45,7 +52,7 @@ export function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      setProblem(res.status === 429 ? LIMIT_MESSAGE : null);
+      setProblem(res.status === 429 ? LIMIT_MESSAGE : res.status === 422 ? "Please check the form and try again." : null);
       setState(res.ok ? "done" : "error");
     } catch {
       setState("error");

@@ -1,7 +1,9 @@
 import { Prisma } from "@prisma/client";
 
-// Prisma's codes for "the database could not be reached at all", as opposed to a query that is wrong.
-const UNREACHABLE_CODES = new Set(["P1001", "P1002", "P1008", "P1017"]);
+// Prisma's codes for "the database could not be reached or did not answer in time", as opposed to a
+// query that is wrong. P2024 is a read that waited too long for a free connection, which is what every
+// other read on a page hits once the first few are stuck on a database that has stopped answering.
+const UNREACHABLE_CODES = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
 const UNREACHABLE_TEXT = /Can't reach database server|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN/;
 
 export function isDatabaseUnreachable(error: unknown) {
@@ -20,7 +22,7 @@ export function reportFallback(what: string, error: unknown, now = Date.now()) {
   if (isDatabaseUnreachable(error)) {
     if (now - lastWarning < QUIET_MS) return "quiet";
     lastWarning = now;
-    console.warn(`[database] Can't reach the database, so pages are showing built-in content and no reviews (first noticed in ${what}). Check the network connection.`);
+    console.warn(`[database] Can't reach the database or it is too slow to answer, so pages are showing built-in content and no reviews (first noticed in ${what}). Check the network connection.`);
     return "warned";
   }
   console.error(`[database] ${what} failed, so the page is showing built-in content.`, error);

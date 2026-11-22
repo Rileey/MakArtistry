@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { products, formatNaira } from "@/lib/data/products";
-import { getPublishedProduct } from "@/lib/repositories/products";
+import { getCategoryGroups, getPublishedProduct } from "@/lib/repositories/products";
 import { getDigitalIllustrationText, getDigitalProductText } from "@/lib/repositories/content";
 import { getProductReviews } from "@/lib/repositories/reviews";
 import { IllustrationCustomizer } from "@/components/illustration/IllustrationCustomizer";
@@ -53,7 +53,9 @@ export default async function ProductPage({
     );
   }
 
-  const [reviews, panelText, illustrationText] = await Promise.all([getProductReviews(slug), getDigitalProductText(), getDigitalIllustrationText()]);
+  const [reviews, panelText, illustrationText, categoryGroups] = await Promise.all([getProductReviews(slug), getDigitalProductText(), getDigitalIllustrationText(), getCategoryGroups()]);
+  // A category with nothing listed, like Digital Design, has no page of its own; its products sit in a section of the shop page.
+  const categoryHref = categoryGroups.some((group) => group.slug === product.categorySlug) ? `/shop/category/${product.categorySlug}` : `/shop#${product.categorySlug}`;
 
   const isWizard = product.layout === "wizard";
   const isPanel = product.layout === "options-panel";
@@ -74,7 +76,7 @@ export default async function ProductPage({
         <Breadcrumb
           items={[
             { label: "Shop", href: "/shop" },
-            { label: product.category, href: `/shop/category/${product.categorySlug}` },
+            { label: product.category, href: categoryHref },
             { label: product.title },
           ]}
         />

@@ -35,6 +35,21 @@ export interface PriceResult {
   breakdown: { label: string; amount: number }[];
 }
 
+const isFilled = (value: unknown) => (typeof value === "string" ? value.trim() !== "" : Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== false);
+
+// A switch that opens more options, like Gift Box's Customize?, only counts for price rules once one
+// of those options is filled in, so turning it on alone does not change the price. A switch that opens
+// nothing counts as soon as it is on.
+function pricingConfig(product: Product, config: CartCustomization): CartCustomization {
+  const priced = { ...config };
+  for (const field of product.fields) {
+    if (field.type !== "toggle" || !config[field.id]) continue;
+    const opened = product.fields.filter(({ visibleWhen }) => visibleWhen?.some(({ fieldId, operator }) => fieldId === field.id && operator === "truthy"));
+    if (opened.length > 0 && !opened.some(({ id }) => isFilled(config[id]))) priced[field.id] = false;
+  }
+  return priced;
+}
+
 export function computePrice(product: Product, config: CartCustomization): PriceResult {
   const quantity = Math.max(1, Number(config.quantity) || 1);
   const breakdown: { label: string; amount: number }[] = [];
@@ -53,8 +68,9 @@ export function computePrice(product: Product, config: CartCustomization): Price
   }
 
   let fixed = 0;
+  const priced = pricingConfig(product, config);
   for (const rule of product.pricingRules) {
-    if (!rulesMatch(rule.when, config)) continue;
+    if (!rulesMatch(rule.when, priced)) continue;
     if (rule.adjustmentType === "perUnit") {
       unit += rule.amount;
       breakdown.push({ label: rule.label, amount: rule.amount });

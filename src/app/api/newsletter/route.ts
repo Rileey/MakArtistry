@@ -3,7 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { rateLimited } from "@/lib/rate-limit";
 
-const schema = z.object({ email: z.string().email() });
+// Stored trimmed and in lower case, so the same address typed differently is one subscriber.
+const schema = z.object({ email: z.string().trim().toLowerCase().email() });
 
 export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));

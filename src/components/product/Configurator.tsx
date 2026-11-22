@@ -97,6 +97,9 @@ export function Configurator({ product }: { product: Product }) {
   const { addItem } = useCart();
   const available = isProductAvailable(product);
   const availableQuantity = productAvailableQuantity(product);
+  // The + button stops at the stock left, not only at the product's own maximum.
+  const withinStock = (field: ProductField): ProductField =>
+    availableQuantity === null ? field : { ...field, max: Math.max(field.min ?? 1, Math.min(field.max ?? Infinity, availableQuantity)) };
   const [config, setConfig] = useState<CartCustomization>({
     quantity: product.fields.find((f) => f.type === "quantity")?.min ?? 1,
   });
@@ -198,7 +201,7 @@ export function Configurator({ product }: { product: Product }) {
               className="overflow-visible"
             >
               <FieldRenderer
-                field={field}
+                field={field.type === "quantity" ? withinStock(field) : field}
                 value={config[field.id]}
                 onChange={(v) => set(field.id, v)}
                 error={errorFor(field.id)}
