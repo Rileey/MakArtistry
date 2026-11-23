@@ -21,6 +21,7 @@ import {
   UploadField,
 } from "./fields";
 import { Accordion } from "./Accordion";
+import { useProductImages } from "./ProductImages";
 import { IllustrationModal, type IllustrationConfig } from "./IllustrationModal";
 
 function FieldRenderer({
@@ -31,9 +32,11 @@ function FieldRenderer({
   onOpenModal,
   illustration,
   eagerImage,
+  note,
 }: {
   field: ProductField;
   eagerImage?: string;
+  note?: string;
   value: CartCustomization[string];
   onChange: (v: CartCustomization[string]) => void;
   error?: string;
@@ -50,7 +53,7 @@ function FieldRenderer({
     case "quantity":
       return <QuantityField field={field} value={value} onChange={onChange} error={error} />;
     case "toggle":
-      return <ToggleField field={field} value={value} onChange={onChange} error={error} />;
+      return <ToggleField field={field} value={value} onChange={onChange} error={error} note={note} />;
     case "text":
       return <TextField field={field} value={value} onChange={onChange} error={error} />;
     case "textarea":
@@ -107,6 +110,22 @@ export function Configurator({ product }: { product: Product }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [addState, setAddState] = useState<"idle" | "adding" | "added">("idle");
+  const productImages = useProductImages();
+
+  // What a switch costs, told to the buyer only once they turn it on.
+  const feeNote = (field: ProductField) => {
+    const rule = product.pricingRules.find(({ when }) => when.length === 1 && when[0].fieldId === field.id && when[0].operator === "truthy");
+    if (!rule?.amount) return undefined;
+    const opens = product.fields.some(({ visibleWhen }) => visibleWhen?.some(({ fieldId }) => fieldId === field.id));
+    return rule.adjustmentType === "perUnit"
+      ? `Adds ${formatNaira(rule.amount)} per item${opens ? " once you choose an option below" : ""}.`
+      : `Adds ${formatNaira(rule.amount)} to your order${opens ? " once you choose an option below" : ""}.`;
+  };
+  // A colour with its own photos shows them in the gallery and the cart.
+  const photosFor = (chosen: CartCustomization) => {
+    const photos = product.fields.flatMap((field) => field.options?.find((option) => option.value === chosen[field.id])?.gallery ?? []);
+    return photos.length ? photos : null;
+  };
 
   const visibleFields = useMemo(
     () => product.fields.filter((f) => rulesMatch(f.visibleWhen, config)),
@@ -129,7 +148,9 @@ export function Configurator({ product }: { product: Product }) {
     showErrors ? issues.find((i) => i.fieldId === id)?.message : undefined;
 
   function set(fieldId: string, value: CartCustomization[string]) {
-    setConfig((c) => ({ ...c, [fieldId]: value }));
+    const next = { ...config, [fieldId]: value };
+    setConfig(next);
+    if (product.fields.find(({ id }) => id === fieldId)?.options?.some(({ gallery }) => gallery?.length)) productImages.show(photosFor(next));
   }
 
   async function addToCart() {
@@ -162,7 +183,7 @@ export function Configurator({ product }: { product: Product }) {
       addItem({
         productSlug: product.slug,
         title: product.title,
-        image: product.images[0],
+        image: photosFor(config)?.[0] ?? product.images[0],
         unitPrice: verified.unitPrice,
         quantity: verified.quantity,
         customization,
@@ -208,7 +229,9 @@ export function Configurator({ product }: { product: Product }) {
                 onOpenModal={() => setModalOpen(true)}
                 illustration={illustration}
                 eagerImage={product.images[0]}
+                note={field.type === "toggle" ? feeNote(field) : undefined}
               />
+              {field.helpText && <p className="mt-1.5 text-xs text-ink-soft">{field.helpText}</p>}
             </motion.div>
           ))}
         </AnimatePresence>

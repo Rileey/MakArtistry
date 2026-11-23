@@ -11,6 +11,7 @@ import { requirePermission } from "@/lib/auth/dal";
 import { prisma } from "@/lib/db";
 import { slugify } from "@/lib/slug";
 import { validateProductConfiguration } from "@/lib/product-schema";
+import { COLOUR_ID } from "@/lib/product-options";
 
 const productSchema = z.object({
   id: z.string().cuid().optional().or(z.literal("")),
@@ -59,6 +60,11 @@ async function writeSaveProduct(formData: FormData) {
   if (parsed.intent === "publish" && parsed.availability === "AVAILABLE" && parsed.availableQuantity < 1) throw new FormError("An available published product needs an available quantity of at least 1.");
   const sizeField = fields.find(({ id }) => id === "size");
   if (sizeField && (!sizeField.options || sizeField.options.length === 0)) throw new FormError("Add at least one available size or remove the size selector.");
+  // Colour photos are picked from the media library, so each one must still be there.
+  const colourOptions = fields.find(({ id }) => id === COLOUR_ID)?.options ?? [];
+  if (colourOptions.some(({ color }) => !/^#[0-9a-f]{6}$/i.test(color ?? ""))) throw new FormError("Every colour needs a colour code like #A5668B.");
+  const colourPhotos = [...new Set(colourOptions.flatMap(({ gallery }) => gallery ?? []))];
+  if (colourPhotos.length && new Set((await prisma.mediaAsset.findMany({ where: { secureUrl: { in: colourPhotos }, kind: "IMAGE" }, select: { secureUrl: true } })).map(({ secureUrl }) => secureUrl)).size !== colourPhotos.length) throw new FormError("One or more colour photos are no longer in the media library. Choose them again.");
   const relatedSlugs = parsed.relatedSlugs.split(",").map((slug) => slug.trim()).filter(Boolean);
   const media = await prisma.mediaAsset.findMany({ where: { id: { in: imageIds }, kind: "IMAGE" }, select: { id: true, altText: true } });
   if (media.length !== imageIds.length) throw new FormError("One or more selected product images are invalid.");

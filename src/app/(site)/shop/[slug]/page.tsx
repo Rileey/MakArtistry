@@ -6,6 +6,7 @@ import { getDigitalIllustrationText, getDigitalProductText } from "@/lib/reposit
 import { getProductReviews } from "@/lib/repositories/reviews";
 import { IllustrationCustomizer } from "@/components/illustration/IllustrationCustomizer";
 import { Gallery } from "@/components/product/Gallery";
+import { ProductImagesProvider } from "@/components/product/ProductImages";
 import { Configurator } from "@/components/product/Configurator";
 import { DigitalProductPanel } from "@/components/product/DigitalProductPanel";
 import { DetailsTabs } from "@/components/product/DetailsTabs";
@@ -88,6 +89,7 @@ export default async function ProductPage({
           </header>
         )}
 
+        <ProductImagesProvider>
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[47%_1fr] lg:gap-16">
           <Gallery images={product.images} title={product.title} contain={isWizard} />
 
@@ -107,6 +109,7 @@ export default async function ProductPage({
             {isWizard ? <DigitalProductPanel product={product} text={{ ...illustrationText, ...panelText }} /> : <Configurator product={product} />}
           </div>
         </div>
+        </ProductImagesProvider>
 
         {!isWizard && <DetailsTabs product={product} reviews={reviews} />}
         <RelatedProducts slugs={product.related} />

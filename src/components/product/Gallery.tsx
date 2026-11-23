@@ -4,8 +4,16 @@ import Image from "next/image";
 import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useProductImages } from "./ProductImages";
 
-export function Gallery({
+export function Gallery(props: { images: string[]; title: string; contain?: boolean }) {
+  const chosen = useProductImages().images;
+  const images = chosen?.length ? chosen : props.images;
+  // A new set of photos starts again from its first one.
+  return <Slides key={images.join(" ")} {...props} images={images} />;
+}
+
+function Slides({
   images,
   title,
   contain = false,

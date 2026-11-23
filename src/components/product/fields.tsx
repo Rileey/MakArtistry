@@ -35,7 +35,6 @@ export function SelectField({ field, value, onChange, error }: FieldProps) {
         {field.options?.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
-            {o.priceDelta ? ` (+₦${o.priceDelta.toLocaleString()})` : ""}
           </option>
         ))}
       </select>
@@ -74,9 +73,13 @@ export function SegmentedField({ field, value, onChange, error }: FieldProps) {
 }
 
 export function SwatchesField({ field, value, onChange, error }: FieldProps) {
+  const chosen = field.options?.find((o) => o.value === value);
   return (
     <div>
-      <p className="mb-1.5 text-sm font-medium">{field.label}</p>
+      <p className="mb-1.5 text-sm font-medium">
+        {field.label}
+        {chosen && <span className="font-normal text-ink-soft">: {chosen.label}</span>}
+      </p>
       <div className="flex flex-wrap gap-3" role="radiogroup" aria-label={field.label}>
         {field.options?.map((o) => {
           const selected = value === o.value;
@@ -132,28 +135,31 @@ export function QuantityField({ field, value, onChange, error }: FieldProps) {
   );
 }
 
-export function ToggleField({ field, value, onChange }: FieldProps) {
+export function ToggleField({ field, value, onChange, note }: FieldProps & { note?: string }) {
   const on = Boolean(value);
   return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-sm font-medium">{field.label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={field.label}
-        onClick={() => onChange(!on)}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve ${
-          on ? "bg-mauve" : "bg-line-strong"
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 motion-reduce:transition-none ${
-            on ? "translate-x-[22px]" : "translate-x-0.5"
+    <div>
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-sm font-medium">{field.label}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={field.label}
+          onClick={() => onChange(!on)}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve ${
+            on ? "bg-mauve" : "bg-line-strong"
           }`}
-        />
-      </button>
+        >
+          <span
+            aria-hidden="true"
+            className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 motion-reduce:transition-none ${
+              on ? "translate-x-[22px]" : "translate-x-0.5"
+            }`}
+          />
+        </button>
+      </div>
+      {on && note && <p className="mt-1.5 text-xs text-ink-soft">{note}</p>}
     </div>
   );
 }
