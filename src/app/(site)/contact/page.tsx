@@ -9,7 +9,7 @@ import {
 import { CallToAction } from "@/components/home/CallToAction";
 import { getContactText, getPortfolio, getSiteDetails } from "@/lib/repositories/content";
 
-export const metadata: Metadata = { title: "Contact Us" };
+export const metadata: Metadata = { alternates: { canonical: "/contact" }, title: "Contact Us" };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ portfolio?: string }> }) {
   const { portfolio } = await searchParams;

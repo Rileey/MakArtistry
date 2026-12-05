@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CustomOrderWizard } from "@/components/custom-order/Wizard";
 import { PageHero } from "@/components/shared/PageHero";
 
-export const metadata: Metadata = { title: "Custom Order" };
+export const metadata: Metadata = { alternates: { canonical: "/custom-order" }, title: "Custom Order" };
 
 export default function CustomOrderPage() {
   return (

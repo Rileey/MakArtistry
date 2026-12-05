@@ -9,7 +9,7 @@ import { RichParagraphs } from "@/components/blog/ArticleBody";
 import { getClientLogos, getOurStory, getTeam } from "@/lib/repositories/content";
 import { getPageHeader } from "@/lib/repositories/site-content";
 
-export const metadata: Metadata = { title: "Our Story" };
+export const metadata: Metadata = { alternates: { canonical: "/our-story" }, title: "Our Story" };
 
 function Breadcrumb() {
   return (

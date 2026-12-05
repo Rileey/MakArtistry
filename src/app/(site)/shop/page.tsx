@@ -20,7 +20,11 @@ const searchQuery = (q: ShopSearchParams["q"]) => (Array.isArray(q) ? q[0] : q ?
 // Search results are not pages of their own, so they stay out of search engines.
 export async function generateMetadata({ searchParams }: { searchParams: Promise<ShopSearchParams> }): Promise<Metadata> {
   const query = searchQuery((await searchParams).q);
-  return query ? { title: `Search: ${query}`, robots: { index: false } } : { title: "Shop" };
+  // A search result is a different page for every query, so it stays out of the index while
+  // the shop itself points at one canonical address.
+  return query
+    ? { title: `Search: ${query}`, robots: { index: false, follow: true } }
+    : { title: "Shop", description: "Custom boxes, cards, journals, prints and digital design, handmade in Lagos.", alternates: { canonical: "/shop" } };
 }
 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<ShopSearchParams> }) {

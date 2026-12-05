@@ -4,14 +4,14 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { passwordProblem, type AccountType } from "@/lib/password-policy";
 
-export const RESET_LIFETIME_MS = 30 * 60 * 1000;
-export const RESETS_PER_HOUR = 3;
+const RESET_LIFETIME_MS = 30 * 60 * 1000;
+const RESETS_PER_HOUR = 3;
 
 // Only the hash is stored, so a copy of the database cannot be used to reset anyone's password.
-export const hashResetToken = (token: string) => createHash("sha256").update(token).digest("hex");
+const hashResetToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 // Links are built from the configured address, never from the request, so a forged Host header cannot redirect them.
-export function resetLink(token: string) {
+function resetLink(token: string) {
   const base = process.env.AUTH_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   return `${base.replace(/\/$/, "")}/reset-password?token=${token}`;
 }

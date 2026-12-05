@@ -7,6 +7,8 @@ import { getStaffPrincipal } from "@/lib/auth/dal";
 import { getSiteDetails } from "@/lib/repositories/content";
 import { getShopTags } from "@/lib/repositories/products";
 import { tagHref } from "@/lib/catalog";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { organizationSchema, websiteSchema } from "@/lib/seo";
 
 export default async function SiteLayout({
   children,
@@ -23,6 +25,8 @@ export default async function SiteLayout({
 
   return (
     <PublicEditProvider capabilities={capabilities}>
+      {/* Who the shop is and how to search it, on every public page but not in the admin. */}
+      <JsonLd data={[organizationSchema(site), websiteSchema()]} />
       <Header showAdminLink={Boolean(principal)} shopMenu={{ events: menuLinks("event"), collections: menuLinks("collection") }} />
       <main className="flex-1 pt-[72px]">{children}</main>
       <Footer site={site} />

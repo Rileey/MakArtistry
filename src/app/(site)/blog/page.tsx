@@ -7,7 +7,7 @@ import { getBlogText } from "@/lib/repositories/content";
 import { getPublicBlogCards } from "@/lib/repositories/blog";
 import { getPageHeader } from "@/lib/repositories/site-content";
 
-export const metadata: Metadata = { title: "Inside Our Mind" };
+export const metadata: Metadata = { alternates: { canonical: "/blog" }, title: "Inside Our Mind" };
 
 export default async function BlogPage() {
   const [posts, managedHeader, text] = await Promise.all([

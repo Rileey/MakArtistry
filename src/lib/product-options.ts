@@ -4,7 +4,7 @@ import { slugify } from "./slug";
 // rows into the product's stored fields and price rules, and back. Amounts are in kobo, as stored.
 // Each helper changes only its own part of the list, so saving an untouched product changes nothing.
 
-export type OptionCondition = { fieldId: string; operator: string; value?: string | number | boolean };
+type OptionCondition = { fieldId: string; operator: string; value?: string | number | boolean };
 export type AdminOption = { value: string; label: string; priceDelta?: number; color?: string; image?: string; gallery?: string[] };
 export type AdminField = {
   id: string;

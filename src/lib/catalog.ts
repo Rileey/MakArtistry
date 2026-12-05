@@ -38,7 +38,7 @@ export function listedSections(categories: ShopCategory[], products: Product[]) 
 }
 
 // One row on the shop page and one browsing page: a category, an event or a collection.
-export type ShopFilter = { label: string; products: string[] };
+type ShopFilter = { label: string; products: string[] };
 export type ShopGroup = { slug: string; name: string; description?: string; href: string; variant: ProductCardVariant; products: Product[]; filters: ShopFilter[] };
 
 export const TAG_KINDS: Record<ShopTagKind, { path: string; plural: string; menu: string }> = {
@@ -98,7 +98,7 @@ export function matchesCategoryTab(product: Product, tab: string) {
   return subtitle.includes(name.replace(/s$/, "")) || name.includes(subtitle);
 }
 
-export const CATEGORY_PAGE_SIZE = 12;
+const CATEGORY_PAGE_SIZE = 12;
 
 // Anything that is not a page on the list lands on the nearest page that is.
 export function paginate<T>(items: T[], requestedPage: number, pageSize = CATEGORY_PAGE_SIZE) {

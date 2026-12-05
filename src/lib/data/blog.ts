@@ -22,6 +22,9 @@ export type BlogArticle = {
   doc?: ArticleDoc;
   author: { name: string; image?: string };
   publishedLabel: string;
+  /** ISO timestamps for search engines; the fallback articles carry no real dates. */
+  publishedAt?: string;
+  updatedAt?: string;
 };
 
 export const hardcodedBlogCards = [

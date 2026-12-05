@@ -3,7 +3,7 @@ import { PageHero } from "@/components/shared/PageHero";
 import { getFaqText, getFaqs } from "@/lib/repositories/content";
 import { FaqBrowser } from "@/components/faq/FaqBrowser";
 
-export const metadata: Metadata = { title: "FAQs" };
+export const metadata: Metadata = { alternates: { canonical: "/faq" }, title: "FAQs" };
 
 export default async function FaqPage() {
   const [faqs, text] = await Promise.all([getFaqs(), getFaqText()]);

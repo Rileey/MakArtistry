@@ -13,6 +13,11 @@ import { getHomeHeroSlides } from "@/lib/repositories/site-content";
 import { getPublishedCategories, getPublishedProducts } from "@/lib/repositories/products";
 import { selectFeaturedProducts } from "@/lib/catalog";
 
+import type { Metadata } from "next";
+
+// The home page is the one that should answer for the bare domain.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 const STEPS = [
   {
     n: 1,

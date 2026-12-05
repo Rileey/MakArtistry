@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Star } from "lucide-react";
+import { CategoryTabs } from "@/components/shared/CategoryTabs";
 import { ReviewForm } from "@/components/product/ReviewForm";
 import type { ProductReviews } from "@/lib/reviews";
 import type { Product } from "@/lib/types";
@@ -26,30 +27,20 @@ const reviewDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sh
 export function DetailsTabs({ product, reviews }: { product: Product; reviews: ProductReviews }) {
   const [tab, setTab] = useState<"details" | "reviews">("details");
   const { summary, items } = reviews;
+  const tabLabels: [string, string] = ["Details", `Reviews (${summary.count})`];
   const maxCount = Math.max(...summary.distribution, 1);
 
   return (
     <section className="mt-16">
-      <div className="mak-tab-strip" role="tablist">
-        <div className="mak-tab-track mak-tab-track-start">
-          <button
-            role="tab"
-            aria-selected={tab === "details"}
-            onClick={() => setTab("details")}
-            className="mak-tab"
-          >
-            Details
-          </button>
-          <button
-            role="tab"
-            aria-selected={tab === "reviews"}
-            onClick={() => setTab("reviews")}
-            className="mak-tab"
-          >
-            Reviews ({summary.count})
-          </button>
-        </div>
-      </div>
+      {/* The same folder tabs the portfolio and FAQ use, so the shape, the scroll behaviour on a
+          phone and the active state are one implementation rather than two that drift apart. */}
+      <CategoryTabs
+        categories={tabLabels}
+        active={tab === "details" ? tabLabels[0] : tabLabels[1]}
+        onChange={(label) => setTab(label === tabLabels[0] ? "details" : "reviews")}
+        ariaLabel="Product information"
+        align="start"
+      />
 
       <AnimatePresence mode="wait" initial={false}>
         {tab === "details" ? (

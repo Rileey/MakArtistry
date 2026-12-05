@@ -16,6 +16,8 @@ import { ProductAnalytics } from "@/components/analytics/ProductAnalytics";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PublicEditLink } from "@/components/admin/PublicEditControls";
 import { isProductAvailable } from "@/lib/inventory";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbSchema, productSchema } from "@/lib/seo";
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -28,7 +30,24 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const product = await getPublishedProduct(slug);
-  return { title: product?.title ?? "Product", description: product?.subtitle || undefined };
+  if (!product) return { title: "Product" };
+  // The product's own photo is what gets shared, and the canonical URL keeps a product that is
+  // reachable from several category paths ranking as one page.
+  const image = product.images.find((candidate) => candidate.startsWith("http"));
+  const description = product.subtitle || product.description?.slice(0, 160) || undefined;
+  return {
+    title: product.title,
+    description,
+    alternates: { canonical: `/shop/${product.slug}` },
+    openGraph: {
+      type: "website",
+      title: product.title,
+      description,
+      url: `/shop/${product.slug}`,
+      images: image ? [{ url: image, alt: product.title }] : undefined,
+    },
+    twitter: { card: "summary_large_image", title: product.title, description, images: image ? [image] : undefined },
+  };
 }
 
 export default async function ProductPage({
@@ -67,6 +86,13 @@ export default async function ProductPage({
 
   return (
     <div className="relative">
+      {/* Price, stock and stars in the search result itself, and a breadcrumb instead of a URL. */}
+      <JsonLd
+        data={[
+          productSchema(product, reviews.summary),
+          breadcrumbSchema([{ name: "Shop", href: "/shop" }, { name: product.category, href: categoryHref }, { name: product.title }]),
+        ]}
+      />
       <PublicEditLink
         capability={product.adminEditHref?.includes("/new") ? "productsCreate" : "productsUpdate"}
         href={product.adminEditHref ?? "/admin/products"}

@@ -9,7 +9,7 @@ export const isWebLink = (value: string) => /^https?:\/\/[^\s/$.?#][^\s]*$/i.tes
 
 const optionalText = (max: number) => z.string().trim().max(max).optional().transform((value) => value || undefined);
 
-export const briefItemSchema = z
+const briefItemSchema = z
   .object({
     product: z.enum(CUSTOM_PRODUCTS),
     hasDesign: z.enum(DESIGN_OPTIONS),

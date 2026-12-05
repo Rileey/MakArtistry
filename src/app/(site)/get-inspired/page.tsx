@@ -3,7 +3,7 @@ import { PortfolioGrid } from "@/components/inspiration/PortfolioGrid";
 import { PageHero } from "@/components/shared/PageHero";
 import { getInspiredText, getPortfolio } from "@/lib/repositories/content";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { alternates: { canonical: "/get-inspired" },
   title: "Get Inspired",
   description: "A visual story from the Mak Artistry portfolio playground.",
 };

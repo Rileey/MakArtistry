@@ -36,7 +36,7 @@ function NairaInput({ label, value, onChange, placeholder = "0" }: { label: stri
   );
 }
 
-export function AdminSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
+function AdminSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <button
       type="button"

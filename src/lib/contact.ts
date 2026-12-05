@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const CONTACT_MESSAGE_MIN = 20;
+const CONTACT_MESSAGE_MIN = 20;
 
 // One set of rules for the contact form and its API, with messages a visitor can act on.
 export const contactSchema = z.object({

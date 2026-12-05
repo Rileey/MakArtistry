@@ -2,7 +2,7 @@
 // Google's built-in Monetisation reports fill themselves in without any configuration. The rest are
 // ours: they answer the questions GA4 cannot model, chiefly why a product or a checkout was left.
 
-export const ECOMMERCE_EVENTS = [
+const ECOMMERCE_EVENTS = [
   "view_item_list",
   "select_item",
   "view_item",
@@ -14,7 +14,7 @@ export const ECOMMERCE_EVENTS = [
   "purchase",
 ] as const;
 
-export const DIAGNOSTIC_EVENTS = [
+const DIAGNOSTIC_EVENTS = [
   "page_view",
   /** A product page was open long enough to read, and nothing was added. Carries what they did. */
   "product_left",

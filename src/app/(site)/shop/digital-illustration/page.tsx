@@ -5,7 +5,7 @@ import { illustrationPriceRange } from "@/lib/illustration";
 import { getDigitalIllustrationText } from "@/lib/repositories/content";
 import { getPublishedProducts } from "@/lib/repositories/products";
 
-export const metadata: Metadata = { title: "Digital Illustration" };
+export const metadata: Metadata = { alternates: { canonical: "/shop/digital-illustration" }, title: "Digital Illustration" };
 
 export default async function DigitalIllustrationPage() {
   const [products, text] = await Promise.all([getPublishedProducts(), getDigitalIllustrationText()]);

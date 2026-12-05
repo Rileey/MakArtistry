@@ -3,7 +3,7 @@ import { getCategoryGroups, getPublishedProducts, getShopTags } from "@/lib/repo
 import { tagHref } from "@/lib/catalog";
 import { getPublicBlogCards } from "@/lib/repositories/blog";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://makartistry.shop";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://makartistry.com";
 
 const STATIC_ROUTES = [
   "",

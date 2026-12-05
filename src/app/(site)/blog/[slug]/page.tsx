@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { articleSchema, breadcrumbSchema } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { Clock, Link2 } from "lucide-react";
@@ -19,9 +21,23 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const post = await getPublicBlogArticle((await params).slug);
+  if (!post) return { title: "Blog" };
+  const image = post.image.startsWith("http") ? post.image : undefined;
   return {
-    title: post?.title ?? "Blog",
-    description: post?.intro || undefined,
+    title: post.title,
+    description: post.intro || undefined,
+    alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.intro || undefined,
+      url: `/blog/${post.slug}`,
+      publishedTime: post.publishedAt,
+      modifiedTime: post.updatedAt,
+      authors: [post.author.name],
+      images: image ? [{ url: image, alt: post.coverAlt }] : undefined,
+    },
+    twitter: { card: "summary_large_image", title: post.title, description: post.intro || undefined, images: image ? [image] : undefined },
   };
 }
 
@@ -35,6 +51,13 @@ export default async function BlogPostPage({
 
   return (
     <article className="mak-art-bg relative px-5 py-10 md:px-8 md:py-14">
+      {/* Marks the page as an article so it can surface with its date and author. */}
+      <JsonLd
+        data={[
+          articleSchema({ slug: post.slug, title: post.title, excerpt: post.intro, cover: post.image.startsWith("http") ? post.image : null, publishedAt: post.publishedAt, updatedAt: post.updatedAt, author: post.author.name }),
+          breadcrumbSchema([{ name: "Blog", href: "/blog" }, { name: post.title }]),
+        ]}
+      />
       <PublicEditLink
         capability={post.adminEditHref?.includes("/new") ? "blogCreate" : "blogUpdate"}
         href={post.adminEditHref ?? "/admin/blog"}

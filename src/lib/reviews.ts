@@ -10,7 +10,7 @@ export const reviewSchema = z.object({
 });
 
 export type ReviewSummary = { average: number; count: number; distribution: [number, number, number, number, number] };
-export type PublicReview = { id: string; rating: number; title: string | null; body: string; authorName: string; verifiedPurchase: boolean; createdAt: string };
+type PublicReview = { id: string; rating: number; title: string | null; body: string; authorName: string; verifiedPurchase: boolean; createdAt: string };
 export type ProductReviews = { summary: ReviewSummary; items: PublicReview[] };
 
 // distribution runs from 5 stars down to 1, the order the page shows them in.

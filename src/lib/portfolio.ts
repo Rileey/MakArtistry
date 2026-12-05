@@ -12,7 +12,7 @@ export function masonrySpan(width: number, height: number, columnWidth: number, 
   return Math.max(1, Math.ceil(tileHeight + gap));
 }
 
-export const PORTFOLIO_MAX_PHOTOS = 4;
+const PORTFOLIO_MAX_PHOTOS = 4;
 
 // The main image, then the extra photos, four at most.
 export function projectImages(item: PortfolioEntry) {
