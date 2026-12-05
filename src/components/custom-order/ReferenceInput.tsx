@@ -41,8 +41,8 @@ export function ReferenceInput({ id, value, onChange }: { id: string; value: Ref
   }
 
   return (
-    <div className="mb-5">
-      <p className="text-xs text-ink-soft">Reference <span className="text-ink-muted">(optional)</span></p>
+    <div className="mb-5 py-3">
+      <p className="text-sm text-ink-soft">Reference <span className="text-ink-muted">(optional)</span></p>
       <div role="radiogroup" aria-label="Reference" className="mt-2 flex flex-wrap gap-2">
         <button type="button" role="radio" aria-checked={value.mode === "file"} onClick={() => choose("file")} className={pill(value.mode === "file")}>
           <Paperclip className="size-3.5" strokeWidth={1.5} aria-hidden="true" /> Upload a file

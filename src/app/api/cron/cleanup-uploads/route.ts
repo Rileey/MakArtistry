@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { removeOldAnalytics } from "@/lib/repositories/analytics";
 import { clearExpiredRateLimits } from "@/lib/rate-limit";
 import { removeAbandonedUploads } from "@/lib/repositories/customer-uploads";
 import { storageConfigured } from "@/lib/storage";
@@ -18,6 +19,8 @@ function authorized(request: Request) {
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
   await clearExpiredRateLimits();
-  if (!storageConfigured()) return NextResponse.json({ error: "Storage is not configured." }, { status: 503 });
-  return NextResponse.json({ removed: await removeAbandonedUploads() });
+  // Measurement rows are kept for six months, which is long enough to compare a season.
+  const analytics = await removeOldAnalytics();
+  if (!storageConfigured()) return NextResponse.json({ error: "Storage is not configured.", analytics }, { status: 503 });
+  return NextResponse.json({ removed: await removeAbandonedUploads(), analytics });
 }

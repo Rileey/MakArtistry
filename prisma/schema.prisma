@@ -201,55 +201,113 @@ model AuditLog {
 }
 
 model ProductCategory {
-  id          String        @id @default(cuid())
-  slug        String        @unique
+  id          String           @id @default(cuid())
+  slug        String           @unique
   name        String
-  description String        @default("")
-  status      ContentStatus @default(ACTIVE)
-  sortOrder   Int           @default(0)
+  description String           @default("")
+  status      ContentStatus    @default(ACTIVE)
+  sortOrder   Int              @default(0)
   tabs        Json
-  variant     String        @default("commerce")
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  variant     String           @default("commerce")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   products    Product[]
+  variants    ProductVariant[]
 
   @@index([status, sortOrder])
 }
 
 model Product {
-  id                String          @id @default(cuid())
-  slug              String          @unique
+  id                String           @id @default(cuid())
+  slug              String           @unique
   title             String
   subtitle          String
   description       String
   basePriceKobo     Int?
-  quoteOnly         Boolean         @default(false)
-  layout            String          @default("simple")
-  status            ProductStatus   @default(DRAFT)
+  quoteOnly         Boolean          @default(false)
+  layout            String           @default("simple")
+  status            ProductStatus    @default(DRAFT)
   badge             String?
-  isAvailable       Boolean         @default(false)
-  availableQuantity Int             @default(0)
-  isListed          Boolean         @default(true)
+  isAvailable       Boolean          @default(false)
+  availableQuantity Int              @default(0)
+  isListed          Boolean          @default(true)
   shippingNote      String
   seoTitle          String?
   seoDescription    String?
-  sortOrder         Int             @default(0)
-  configVersion     Int             @default(1)
+  sortOrder         Int              @default(0)
+  configVersion     Int              @default(1)
+  // Variant 1's authored Option cards. Null on products saved before variants existed.
+  options           Json?
   fields            Json
   pricingRules      Json
   details           Json
   relatedSlugs      Json
   categoryId        String
   publishedAt       DateTime?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
-  category          ProductCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  category          ProductCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images            ProductImage[]
   productReviews    ProductReview[]
-  tags              ProductTag[]    @relation("ProductTags")
+  tags              ProductTag[]     @relation("ProductTags")
+  variants          ProductVariant[]
 
   @@index([status, sortOrder])
   @@index([categoryId, sortOrder])
+}
+
+// Extra variants of a product. The Product row itself is variant 1, so a product with no rows here
+// behaves exactly as before. Each variant carries its own basic information and sells under its own
+// slug, which keeps carts, pricing and order history working without a variant-aware checkout.
+model ProductVariant {
+  id                String                @id @default(cuid())
+  productId         String
+  slug              String                @unique
+  title             String
+  subtitle          String                @default("")
+  description       String                @default("")
+  basePriceKobo     Int?
+  quoteOnly         Boolean               @default(false)
+  layout            String                @default("simple")
+  categoryId        String?
+  badge             String?
+  isAvailable       Boolean               @default(true)
+  availableQuantity Int                   @default(0)
+  shippingNote      String                @default("")
+  seoTitle          String?
+  seoDescription    String?
+  sortOrder         Int                   @default(0)
+  // The authored Option cards of the Product upload section, before they are compiled.
+  options           Json
+  // Compiled from options, in the same shape the storefront configurator already reads.
+  fields            Json
+  pricingRules      Json
+  details           Json
+  relatedSlugs      Json
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  tags              ProductTag[]          @relation("ProductVariantTags")
+  product           Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category          ProductCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images            ProductVariantImage[]
+
+  @@index([productId, sortOrder])
+  @@index([categoryId])
+}
+
+model ProductVariantImage {
+  id        String         @id @default(cuid())
+  variantId String
+  mediaId   String
+  altText   String
+  sortOrder Int            @default(0)
+  isPrimary Boolean        @default(false)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  media     MediaAsset     @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([variantId, mediaId])
+  @@index([variantId, sortOrder])
+  @@index([mediaId])
 }
 
 model ProductImage {
@@ -368,22 +426,22 @@ model CustomerUpload {
 }
 
 model ContentItem {
-  id        String   @id @default(cuid())
+  id         String   @id @default(cuid())
   collection String
-  key       String?
-  sortOrder Int      @default(0)
-  enabled   Boolean  @default(true)
-  data      Json
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  key        String?
+  sortOrder  Int      @default(0)
+  enabled    Boolean  @default(true)
+  data       Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@unique([collection, key])
   @@index([collection, enabled, sortOrder])
 }
 
 model MediaAsset {
-  id            String          @id @default(cuid())
-  providerKey   String          @unique
+  id            String                @id @default(cuid())
+  providerKey   String                @unique
   url           String
   secureUrl     String
   kind          MediaKind
@@ -396,16 +454,27 @@ model MediaAsset {
   checksum      String?
   folder        String
   uploaderId    String
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  uploader      User            @relation("MediaUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  uploader      User                  @relation("MediaUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
   productImages ProductImage[]
-  blogCovers    BlogPost[]      @relation("BlogCover")
+  variantImages ProductVariantImage[]
+  blogCovers    BlogPost[]            @relation("BlogCover")
   heroSlides    HomeHeroSlide[]
   pageHeaders   PageHeader[]
 
   @@index([kind, createdAt])
   @@index([uploaderId])
+  @@index([folder, createdAt])
+}
+
+// A named group of media files, listed by name. MediaAsset.folder holds its folder, so moving a file only changes that value.
+model MediaLibrary {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  folder    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model HomeHeroSlide {
@@ -450,8 +519,8 @@ model PageHeader {
 }
 
 model Order {
-  id          String      @id @default(cuid())
-  orderNumber String      @unique
+  id          String           @id @default(cuid())
+  orderNumber String           @unique
   email       String
   firstName   String
   lastName    String
@@ -459,16 +528,16 @@ model Order {
   address     String
   city        String
   state       String
-  status      String      @default("PENDING")
+  status      String           @default("PENDING")
   adminNotes  String?
-  isRead      Boolean     @default(false)
+  isRead      Boolean          @default(false)
   subtotal    Int
   shipping    Int
   total       Int
   items       OrderItem[]
   uploads     CustomerUpload[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   @@index([status, createdAt])
   @@index([isRead, createdAt])
@@ -490,8 +559,8 @@ model OrderItem {
 }
 
 model CustomOrderRequest {
-  id            String   @id @default(cuid())
-  requestNumber String   @unique
+  id            String           @id @default(cuid())
+  requestNumber String           @unique
   firstName     String
   lastName      String
   email         String
@@ -502,13 +571,13 @@ model CustomOrderRequest {
   message       String
   // One brief per product: design, quantity, reference file or link, and notes.
   items         Json?
-  status        String   @default("NEW")
+  status        String           @default("NEW")
   adminNotes    String?
-  isRead        Boolean  @default(false)
+  isRead        Boolean          @default(false)
   assignedToId  String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  assignedTo    User?    @relation("CustomOrderAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  assignedTo    User?            @relation("CustomOrderAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
   uploads       CustomerUpload[]
 
   @@index([status, createdAt])
@@ -523,6 +592,8 @@ model ContactSubmission {
   email      String
   subject    String
   message    String
+  // What the visitor asked about, copied when they sent it, for example a portfolio project.
+  reference  Json?
   status     String   @default("NEW")
   adminNotes String?
   isRead     Boolean  @default(false)
@@ -539,6 +610,35 @@ model NewsletterSubscription {
   createdAt DateTime @default(now())
 }
 
+// One thing a visitor did, recorded only after they accept analytics. There is no account, name or
+// address here and no IP is stored: `sessionId` is a random id the browser keeps for one visit, so
+// the same person on another day is a different row. Country comes from the edge header.
+model AnalyticsEvent {
+  id          String   @id @default(cuid())
+  sessionId   String
+  name        String
+  path        String   @default("")
+  productSlug String?
+  country     String?
+  device      String?
+  referrer    String?
+  /**
+   * Kobo, on the events that carry money.
+   */
+  value       Int?
+  quantity    Int?
+  /**
+   * Whatever the event needs to be read later: the field abandoned, the error shown, dwell time.
+   */
+  meta        Json?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([name, createdAt])
+  @@index([productSlug, name, createdAt])
+  @@index([sessionId, createdAt])
+}
+
 model RateLimit {
   key       String   @id
   count     Int      @default(0)
@@ -549,16 +649,17 @@ model RateLimit {
 
 // Events and collections: a second and third way to browse the shop, alongside categories.
 model ProductTag {
-  id          String         @id @default(cuid())
+  id          String           @id @default(cuid())
   kind        ProductTagKind
   slug        String
   name        String
-  description String         @default("")
-  status      ContentStatus  @default(ACTIVE)
-  sortOrder   Int            @default(0)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  products    Product[]      @relation("ProductTags")
+  description String           @default("")
+  status      ContentStatus    @default(ACTIVE)
+  sortOrder   Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  products    Product[]        @relation("ProductTags")
+  variants    ProductVariant[] @relation("ProductVariantTags")
 
   @@unique([kind, slug])
   @@index([kind, status, sortOrder])

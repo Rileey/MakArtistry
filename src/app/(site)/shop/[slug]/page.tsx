@@ -11,8 +11,11 @@ import { Configurator } from "@/components/product/Configurator";
 import { DigitalProductPanel } from "@/components/product/DigitalProductPanel";
 import { DetailsTabs } from "@/components/product/DetailsTabs";
 import { RelatedProducts } from "@/components/product/RelatedProducts";
+import { VariantSwitcher } from "@/components/product/VariantSwitcher";
+import { ProductAnalytics } from "@/components/analytics/ProductAnalytics";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PublicEditLink } from "@/components/admin/PublicEditControls";
+import { isProductAvailable } from "@/lib/inventory";
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -25,7 +28,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const product = await getPublishedProduct(slug);
-  return { title: product?.title ?? "Product" };
+  return { title: product?.title ?? "Product", description: product?.subtitle || undefined };
 }
 
 export default async function ProductPage({
@@ -48,6 +51,7 @@ export default async function ProductPage({
             <h1 className="font-display text-4xl font-medium">{product.title}</h1>
             <p className="mt-3 text-sm leading-relaxed text-ink-soft">{product.description}</p>
           </header>
+          <ProductAnalytics slug={product.slug} title={product.title} category={product.category} price={product.price ?? null} available={isProductAvailable(product)} />
           <IllustrationCustomizer product={product} text={text} />
         </div>
       </div>
@@ -73,6 +77,7 @@ export default async function ProductPage({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[900px] bg-[url('/images/bg-product.svg')] bg-top bg-no-repeat opacity-50"
       />
+      <ProductAnalytics slug={product.slug} title={product.title} category={product.category} price={product.price ?? null} available={isProductAvailable(product)} />
       <div className="mx-auto max-w-[1240px] px-5 py-10 md:px-8 lg:px-12">
         <Breadcrumb
           items={[
@@ -86,6 +91,7 @@ export default async function ProductPage({
           <header className="mt-6 max-w-2xl">
             <h1 className="font-display text-4xl font-medium">{product.title}</h1>
             <p className="mt-3 text-sm leading-relaxed text-ink-soft">{product.description}</p>
+            <VariantSwitcher product={product} />
           </header>
         )}
 
@@ -103,6 +109,7 @@ export default async function ProductPage({
                     {formatNaira(product.price)}
                   </p>
                 )}
+                <VariantSwitcher product={product} />
                 <hr className="mt-6 border-line" />
               </header>
             )}

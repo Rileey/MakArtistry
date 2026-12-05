@@ -11,6 +11,12 @@ export type ContentField = {
   required?: boolean;
   hint?: string;
   options?: readonly string[];
+  // The most photos an "images" field takes.
+  max?: number;
+  // Ticked on a new item and on saved items from before the box existed.
+  defaultChecked?: boolean;
+  // An older field this one replaced, read until the item is saved again.
+  from?: string;
 };
 
 export type ContentCollection = {
@@ -36,11 +42,11 @@ const LEGAL_FIELDS: ContentField[] = [
 
 export const CONTENT_COLLECTIONS: ContentCollection[] = [
   {
-    key: "faq", label: "FAQs", singular: "FAQ", description: "Questions on the FAQ page and the homepage.", titleField: "question", subtitleField: "category", paths: ["/", "/faq"],
+    key: "faq", label: "FAQs", singular: "FAQ", description: "Questions on the FAQ page and the homepage.", titleField: "question", subtitleField: "categories", paths: ["/", "/faq"],
     fields: [
       { name: "question", label: "Question", type: "text", required: true },
       { name: "answer", label: "Answer", type: "textarea", required: true },
-      { name: "category", label: "Category", type: "select", required: true, options: FAQ_OPTIONS },
+      { name: "categories", label: "Categories", type: "multiselect", required: true, options: FAQ_OPTIONS, from: "category", hint: "The FAQ page shows this question under each one ticked." },
       { name: "showOnHome", label: "Also show on the homepage", type: "checkbox" },
       { name: "homeOrder", label: "Homepage position", type: "number", hint: "Lower numbers appear first." },
     ],
@@ -61,9 +67,10 @@ export const CONTENT_COLLECTIONS: ContentCollection[] = [
       { name: "image", label: "Image", type: "image", required: true },
       { name: "categories", label: "Categories", type: "multiselect", required: true, options: PORTFOLIO_OPTIONS },
       { name: "description", label: "Description", type: "textarea", hint: "Shown in the slideshow under the title." },
-      { name: "gallery", label: "More photos", type: "images", hint: "Shown after the main image, as thumbnails in the slideshow." },
+      { name: "gallery", label: "More photos", type: "images", max: 3, hint: "Up to 3, shown after the main image. The slideshow shows 4 photos at most." },
       { name: "client", label: "Made for", type: "text", hint: "The client's name. Shown in the slideshow." },
       { name: "clientLogo", label: "Client logo", type: "image", hint: "Shown instead of the name when chosen." },
+      { name: "showShopNow", label: "Show the Shop Now button", type: "checkbox", defaultChecked: true },
       { name: "shopHref", label: "Shop Now link", type: "url", hint: "Leave empty to link to the shop page for the first category." },
     ],
   },
@@ -197,9 +204,9 @@ function fieldSchema(field: ContentField): z.ZodType {
     case "number": return z.coerce.number().int().min(0).max(100000);
     case "checkbox": return z.boolean();
     case "select": return z.enum(field.options as [string, ...string[]]);
-    case "multiselect": return z.array(z.enum(field.options as [string, ...string[]])).min(field.required ? 1 : 0, `Choose at least one ${field.label.toLowerCase()}.`);
+    case "multiselect": return z.array(z.enum(field.options as [string, ...string[]])).min(field.required ? 1 : 0, `Tick at least one option under ${field.label}.`);
     case "image": return optional(field, z.string().regex(IMAGE_PATH, `Choose ${field.label.toLowerCase()}.`).max(1000));
-    case "images": return z.array(z.string().regex(IMAGE_PATH).max(1000)).max(12, "Choose up to 12 photos.");
+    case "images": return z.array(z.string().regex(IMAGE_PATH).max(1000)).max(field.max ?? 12, `Choose up to ${field.max ?? 12} photos for ${field.label.toLowerCase()}.`);
     case "url": return optional(field, z.string().trim().regex(/^(\/|https:\/\/|tel:\+?\d+$)/, "Links start with /, https:// or tel:.").max(500));
     case "rich": return articleDocSchema;
     default: {
@@ -207,6 +214,14 @@ function fieldSchema(field: ContentField): z.ZodType {
       return field.required ? text.min(1, `${field.label} is required.`) : text;
     }
   }
+}
+
+// A saved value, or for an item saved before the field existed, what it had instead.
+export function readField(field: ContentField, data: Record<string, unknown>): unknown {
+  const value = data[field.name] ?? (field.from ? data[field.from] : undefined);
+  if (value === undefined) return field.type === "checkbox" && field.defaultChecked ? true : undefined;
+  if (field.type === "multiselect" && typeof value === "string") return [value];
+  return value;
 }
 
 export function validateContent(fields: ContentField[], raw: Record<string, unknown>) {

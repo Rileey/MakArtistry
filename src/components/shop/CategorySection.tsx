@@ -7,6 +7,7 @@ import { ChevronRight } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
 import type { ShopGroup } from "@/lib/catalog";
 import { ProductCard } from "./ProductCard";
+import { ListAnalytics } from "@/components/analytics/ListAnalytics";
 import { CategoryTabs } from "@/components/shared/CategoryTabs";
 
 // One row on the shop page: a category, an event or a collection.
@@ -52,6 +53,7 @@ export function CategorySection({ group, eagerImage }: { group: ShopGroup; eager
               transition={{ duration: 0.26 }}
               className="flex gap-6"
             >
+              <ListAnalytics list={group.name} products={filtered} />
               {filtered.map((product) => (
                 <div
                   key={product.slug}

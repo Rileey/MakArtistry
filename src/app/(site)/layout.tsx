@@ -1,3 +1,4 @@
+import { Analytics } from "@/components/analytics/Analytics";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -26,6 +27,10 @@ export default async function SiteLayout({
       <main className="flex-1 pt-[72px]">{children}</main>
       <Footer site={site} />
       <CartDrawer />
+      {/* Measurement lives here, not in the root layout, so staff browsing the admin are never
+          counted as shoppers. Everything a buyer touches — shop, product, cart, checkout — is
+          inside this layout. */}
+      <Analytics />
     </PublicEditProvider>
   );
 }

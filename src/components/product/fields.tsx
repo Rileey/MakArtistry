@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import Image from "next/image";
 import { CUSTOMER_UPLOAD_MAX_BYTES, CUSTOMER_UPLOAD_MAX_FILES, stripUploadTokens } from "@/lib/customer-uploads";
 import { referenceLinkProblem, type ReferenceChoice } from "@/lib/reference";
 import { uploadCustomerFile } from "@/lib/upload-customer-file";
-import { Check, Link2, Minus, Plus, Paperclip, UploadCloud, X } from "lucide-react";
+import { HexColorInput, HexColorPicker } from "react-colorful";
+import { Check, Link2, Minus, Pipette, Plus, Paperclip, UploadCloud, X } from "lucide-react";
+import { COLOUR_WHEEL, STARTING_COLOURS, sampleScreenColour, useEyeDropper } from "@/lib/colour-picking";
 import type { CartCustomization, ProductField } from "@/lib/types";
 
 type Value = CartCustomization[string];
@@ -67,6 +69,117 @@ export function SegmentedField({ field, value, onChange, error }: FieldProps) {
           );
         })}
       </div>
+      {error && <p className="mt-1 text-xs text-red-600" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * Any colour at all, rather than a fixed set of swatches. The chosen colour is kept as a lowercase
+ * hex code, which is the same shape the rest of the shop stores colours in, so it already shows as
+ * a swatch on the order in the admin.
+ *
+ * The picker opens only when asked. Until then the field is one button, because a wheel sitting
+ * open in the middle of a form shouts louder than the choices around it.
+ */
+export function ColourWheelField({ field, value, onChange, error }: FieldProps) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [before, setBefore] = useState<string | undefined>(undefined);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
+  const canSample = useEyeDropper();
+  const chosen = typeof value === "string" && value !== "" ? value : undefined;
+
+  const pick = (colour: string) => onChange(colour.toLowerCase());
+
+  function close() {
+    setOpen(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
+
+  function start() {
+    setBefore(chosen);
+    if (!chosen) pick(STARTING_COLOURS[0]);
+    setOpen(true);
+    // The saturation square takes the focus, so the keyboard can drive the picker straight away.
+    requestAnimationFrame(() => picker.current?.querySelector<HTMLElement>("[role=slider]")?.focus());
+  }
+
+  function cancel() {
+    onChange(before ?? "");
+    close();
+  }
+
+  return (
+    <div role="group" aria-labelledby={`${id}-label`}>
+      <p id={`${id}-label`} className="mb-1.5 text-sm font-medium">
+        {field.label}
+        {chosen && <span className="font-normal uppercase text-ink-soft"> · {chosen}</span>}
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          ref={trigger}
+          type="button"
+          onClick={() => (open ? close() : start())}
+          aria-expanded={open}
+          className="inline-flex items-center gap-2 rounded-full border border-line-strong py-1 pl-1 pr-3 text-xs text-ink-soft transition-[color,border-color,transform] duration-100 hover:border-mauve hover:text-mauve active:scale-[0.97]"
+        >
+          <span
+            aria-hidden="true"
+            className="size-6 rounded-full border border-line"
+            style={chosen ? { backgroundColor: chosen } : { background: COLOUR_WHEEL }}
+          />
+          {chosen ? "Change colour" : "Pick any colour"}
+        </button>
+        {chosen && (
+          <button
+            type="button"
+            onClick={() => { onChange(""); close(); }}
+            className="text-xs text-ink-muted underline underline-offset-2 transition-colors hover:text-mauve"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <div
+          ref={picker}
+          role="group"
+          aria-label={`Pick a colour for ${field.label}`}
+          onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); cancel(); } }}
+          className="mt-3 w-full max-w-72 border border-line bg-surface p-3 shadow-sm"
+        >
+          <HexColorPicker color={chosen ?? STARTING_COLOURS[0]} onChange={pick} style={{ width: "100%", height: 170 }} />
+          <div className="mt-3 flex items-center gap-2">
+            <label htmlFor={`${id}-hex`} className="text-xs text-ink-soft">Hex</label>
+            <HexColorInput
+              id={`${id}-hex`}
+              color={chosen ?? STARTING_COLOURS[0]}
+              onChange={pick}
+              prefixed
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); close(); } }}
+              className="w-full min-w-0 border border-line bg-surface px-2 py-1.5 font-mono text-sm uppercase focus:border-mauve focus:outline-none"
+            />
+            {canSample && (
+              <button
+                type="button"
+                aria-label="Pick a colour from the screen"
+                onClick={async () => { const sampled = await sampleScreenColour(); if (sampled) pick(sampled); }}
+                className="shrink-0 rounded-full p-1.5 text-ink-soft transition-colors hover:text-mauve"
+              >
+                <Pipette className="size-4" strokeWidth={1.75} />
+              </button>
+            )}
+          </div>
+          <div className="mt-3 flex justify-end gap-2">
+            <button type="button" onClick={cancel} className="px-3 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:text-ink">Cancel</button>
+            <button type="button" onClick={close} className="bg-mauve px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-mauve-hover">Done</button>
+          </div>
+        </div>
+      )}
       {error && <p className="mt-1 text-xs text-red-600" role="alert">{error}</p>}
     </div>
   );

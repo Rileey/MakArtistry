@@ -12,9 +12,17 @@ export function masonrySpan(width: number, height: number, columnWidth: number, 
   return Math.max(1, Math.ceil(tileHeight + gap));
 }
 
+export const PORTFOLIO_MAX_PHOTOS = 4;
+
+// The main image, then the extra photos, four at most.
 export function projectImages(item: PortfolioEntry) {
-  return [item.image, ...(item.gallery ?? []).filter((image) => image !== item.image)];
+  return [item.image, ...(item.gallery ?? []).filter((image) => image !== item.image)].slice(0, PORTFOLIO_MAX_PHOTOS);
 }
+
+// The contact form opens with this project attached, so the enquiry says what it is about.
+export const inquiryHrefFor = (item: Pick<PortfolioEntry, "id">) => `/contact?portfolio=${encodeURIComponent(item.id)}#contact-form`;
+// Opens the Get Inspired slideshow on this project.
+export const projectHrefFor = (id: string) => `/get-inspired?project=${encodeURIComponent(id)}`;
 
 const CATEGORY_PAGES: Record<string, string> = {
   "Boxes & Packaging": "/shop/category/boxes-and-packaging",

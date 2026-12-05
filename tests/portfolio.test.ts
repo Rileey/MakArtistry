@@ -37,3 +37,11 @@ test("stepSlide walks every photo, then the next project, and wraps both ways", 
   assert.deepEqual(stepSlide(items, { project: 0, image: 0 }, -1), { project: 1, image: 0 });
   assert.deepEqual(stepSlide(items, { project: 1, image: 0 }, -1), { project: 0, image: 1 });
 });
+
+test("the slideshow shows 4 photos at most, and Make Inquiry links to the contact form with the project", async () => {
+  const { inquiryHrefFor, projectHrefFor } = await import("../src/lib/portfolio");
+  const gallery = ["b", "c", "d", "e", "f"].map((name) => `https://x/${name}.webp`);
+  assert.deepEqual(projectImages(project("a", { gallery })), ["https://x/a.webp", "https://x/b.webp", "https://x/c.webp", "https://x/d.webp"]);
+  assert.equal(inquiryHrefFor(project("12")), "/contact?portfolio=12#contact-form");
+  assert.equal(projectHrefFor("a b"), "/get-inspired?project=a%20b");
+});

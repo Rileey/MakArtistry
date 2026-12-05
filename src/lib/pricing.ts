@@ -4,7 +4,7 @@ import type {
   VisibilityRule,
 } from "./types";
 import { isProductAvailable, productAvailableQuantity } from "./inventory";
-import { colourConfigProblem } from "./colours";
+import { HEX_COLOUR, colourConfigProblem } from "./colours";
 import { referenceConfigProblem } from "./reference";
 
 function ruleMatches(rule: VisibilityRule, config: CartCustomization): boolean {
@@ -133,6 +133,11 @@ export function validateConfiguration(
       !field.options.some((o) => o.value === value)
     ) {
       issues.push({ fieldId: field.id, message: `Invalid option for ${field.label}` });
+    }
+    // A colour wheel takes any colour, so the only thing to check is that what came back really is
+    // one. This runs on the server as well as in the page, so nothing else can be posted in its place.
+    if (field.type === "colourWheel" && value !== undefined && value !== "" && !(typeof value === "string" && HEX_COLOUR.test(value))) {
+      issues.push({ fieldId: field.id, message: `Choose a colour for ${field.label.toLowerCase()}` });
     }
   }
   const referenceProblem = referenceConfigProblem(config);

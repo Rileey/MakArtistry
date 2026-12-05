@@ -101,7 +101,7 @@ export function FloatingTextarea({
       <textarea
         id={id}
         name={id}
-        rows={rows}
+        rows={2}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder=" "

@@ -38,3 +38,10 @@ test("empty and read time helpers", () => {
   assert.equal(docHasContent(legacyToDoc({ intro: "x", sections: [] })), true);
   assert.equal(readTimeLabel(emptyDoc()), "1 min read");
 });
+
+test("images anywhere in the body are listed, and the body accepts only site or https images", async () => {
+  const { docImages } = await import("../src/lib/blog-body");
+  const doc = toArticleDoc({ version: 2, doc: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hi" }] }, { type: "image", attrs: { src: "https://x/a.webp", alt: "A" } }, { type: "paragraph" }, { type: "image", attrs: { src: "/images/b.webp", alt: "" } }] } });
+  assert.deepEqual(docImages(doc), ["https://x/a.webp", "/images/b.webp"]);
+  assert.equal(blogBodySchema.safeParse({ version: 2, doc: { type: "doc", content: [{ type: "image", attrs: { src: "javascript:alert(1)" } }] } }).success, false);
+});

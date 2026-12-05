@@ -18,6 +18,7 @@ export async function POST(request: Request) {
   const { path, mimeType, folder, altText, width, height, duration } = parsed.data;
   const kind = mediaKindForMime(mimeType);
   if (!kind || !isStoredPath(path, folder)) return NextResponse.json({ error: "That upload could not be recorded." }, { status: 400 });
+  if (!(await prisma.mediaLibrary.findUnique({ where: { folder }, select: { id: true } }))) return NextResponse.json({ error: "That library no longer exists. Choose another." }, { status: 400 });
   if (kind === "IMAGE" && !altText) return NextResponse.json({ error: "Alt text is required for images." }, { status: 400 });
 
   const stored = await readObjectStart(path);
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
       await tx.auditLog.create({ data: { actorId: principal.id, action: "media.uploaded", entityType: "MediaAsset", entityId: created.id, afterData: { providerKey: created.providerKey, kind, mimeType, byteSize: stored.byteSize } } });
       return created;
     });
-    return NextResponse.json({ asset: { id: asset.id, url: asset.secureUrl } }, { status: 201 });
+    return NextResponse.json({ asset: { id: asset.id, url: asset.secureUrl, altText: asset.altText } }, { status: 201 });
   } catch (error) {
     await removeObject(path).catch(() => undefined);
     throw error;

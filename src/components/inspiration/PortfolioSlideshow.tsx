@@ -7,11 +7,11 @@ import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { ModalShell } from "@/components/shared/ModalShell";
 import type { PortfolioEntry } from "@/lib/data/content-defaults";
-import { projectImages, shopHrefFor, stepSlide, type SlidePosition } from "@/lib/portfolio";
+import { inquiryHrefFor, projectImages, shopHrefFor, stepSlide, type SlidePosition } from "@/lib/portfolio";
 
 const arrowClass = "absolute top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-ink transition-[color,background-color,transform] duration-100 max-sm:bg-canvas/85 max-sm:shadow-sm hover:bg-canvas-soft hover:text-mauve active:scale-90";
 
-export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: PortfolioEntry[]; start: SlidePosition; trigger: HTMLElement; onClose: () => void }) {
+export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: PortfolioEntry[]; start: SlidePosition; trigger: HTMLElement | null; onClose: () => void }) {
   const titleId = useId();
   const reduceMotion = useReducedMotion();
   const [at, setAt] = useState(start);
@@ -60,15 +60,29 @@ export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: 
               <button type="button" onClick={() => step(1)} aria-label="Next photo" className={`${arrowClass} right-1 sm:right-6`}><ChevronRight className="size-5" strokeWidth={1.5} /></button>
             </>
           )}
-          <div className="flex flex-col-reverse items-center justify-center gap-3 sm:flex-row sm:items-start sm:gap-5">
-            <div role="group" aria-label="Photos" className={`flex max-w-full shrink-0 gap-2 overflow-x-auto p-1 sm:max-h-[var(--stage)] sm:flex-col sm:gap-3 sm:overflow-y-auto sm:overflow-x-hidden ${images.length > 1 ? "" : "max-sm:hidden"}`}>
+          <div className="flex flex-col-reverse items-center justify-center gap-3 [--gap:1.25rem] [--rail:5rem] sm:@container sm:flex-row sm:items-stretch sm:gap-[var(--gap)] lg:[--rail:6rem]">
+            {images.length > 1 && (
+              <div
+                role="group"
+                aria-label="Photos"
+                style={{ "--photo-h": `min(var(--stage), calc((100cqw - var(--rail) - var(--gap)) / ${ratio.toFixed(4)}))` } as React.CSSProperties}
+                className="flex max-w-full shrink-0 gap-2 overflow-x-auto sm:w-[var(--rail)] sm:max-h-[var(--photo-h)] sm:flex-col sm:gap-3 sm:self-stretch sm:overflow-y-auto sm:overflow-x-hidden"
+              >
                 {images.map((image, index) => (
-                  <button key={image} type="button" onClick={() => { setDirection(index > at.image ? 1 : -1); setAt({ project: at.project, image: index }); }} aria-label={`Photo ${index + 1} of ${images.length}`} aria-current={index === at.image ? "true" : undefined} className={`relative size-14 shrink-0 overflow-hidden rounded-sm ring-offset-2 ring-offset-canvas transition-[opacity,box-shadow,transform] duration-150 active:scale-95 sm:size-20 lg:size-24 ${index === at.image ? "opacity-100 ring-1 ring-ink" : "opacity-60 hover:opacity-100"}`}>
-                    <Image src={image} alt="" fill sizes="96px" onLoad={learnRatio(image)} className="object-cover" />
+                  <button
+                    key={image}
+                    type="button"
+                    onClick={() => { setDirection(index > at.image ? 1 : -1); setAt({ project: at.project, image: index }); }}
+                    aria-label={`Photo ${index + 1} of ${images.length}`}
+                    aria-current={index === at.image ? "true" : undefined}
+                    className={`relative size-14 shrink-0 overflow-hidden rounded-sm transition-[opacity,outline-color,transform] duration-150 outline-2 -outline-offset-2 active:scale-95 focus-visible:outline-mauve sm:h-auto sm:max-h-40 sm:min-h-10 sm:w-full sm:shrink sm:basis-0 sm:grow ${index === at.image ? "opacity-100 outline-ink" : "opacity-60 outline-transparent hover:opacity-100"}`}
+                  >
+                    <Image src={image} alt="" fill sizes="(max-width: 640px) 56px, 96px" onLoad={learnRatio(image)} className="object-cover" />
                   </button>
                 ))}
-            </div>
-            <div className="relative min-w-0 overflow-hidden transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ height: "var(--stage)", width: `min(100%, calc(var(--stage) * ${ratio.toFixed(4)}))` }}>
+              </div>
+            )}
+            <div className="relative min-w-0 overflow-hidden transition-[width,aspect-ratio] duration-300 ease-out motion-reduce:transition-none" style={{ aspectRatio: ratio, maxHeight: "var(--stage)", width: `min(100%, calc(var(--stage) * ${ratio.toFixed(4)}))` }}>
               <AnimatePresence initial={false} custom={direction}>
                 <motion.div
                   key={`${item.id}-${at.image}`}
@@ -97,8 +111,8 @@ export function PortfolioSlideshow({ items, start, trigger, onClose }: { items: 
             {item.description && <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-soft">{item.description}</p>}
           </div>
           <div className="flex gap-2 sm:flex-col">
-            <Link href="/custom-order" className="flex-1 border border-ink px-5 py-2 text-center text-xs font-medium transition-[color,background-color,transform] duration-100 hover:bg-charcoal hover:text-white active:scale-[0.97]">Make Inquiry</Link>
-            <Link href={shopHrefFor(item)} className="flex-1 bg-mauve px-5 py-2 text-center text-xs font-medium text-white transition-[background-color,transform] duration-100 hover:bg-mauve-hover active:scale-[0.97]">Shop Now</Link>
+            <Link href={inquiryHrefFor(item)} className="flex-1 border border-ink px-5 py-2 text-center text-xs font-medium transition-[color,background-color,transform] duration-100 hover:bg-charcoal hover:text-white active:scale-[0.97]">Make Inquiry</Link>
+            {item.showShopNow !== false && <Link href={shopHrefFor(item)} className="flex-1 bg-mauve px-5 py-2 text-center text-xs font-medium text-white transition-[background-color,transform] duration-100 hover:bg-mauve-hover active:scale-[0.97]">Shop Now</Link>}
           </div>
           {(item.client || item.clientLogo) && (
             <div className="text-center sm:min-w-28">

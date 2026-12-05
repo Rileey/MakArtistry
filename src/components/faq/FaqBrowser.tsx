@@ -14,7 +14,7 @@ export function FaqBrowser({ items, heading, intro }: { items: FaqItem[]; headin
     const q = query.trim().toLowerCase();
     return items.filter(
       (f) =>
-        (category === f.category || query.trim() !== "") &&
+        (f.categories.includes(category) || query.trim() !== "") &&
         (q === "" || f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q))
     );
   }, [category, items, query]);

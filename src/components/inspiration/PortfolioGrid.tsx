@@ -32,10 +32,14 @@ function useColumns(layoutKey: string) {
   return { grid, columns };
 }
 
-export function PortfolioGrid({ items, heading }: { items: PortfolioEntry[]; heading: string }) {
+// openProject comes from a link such as /get-inspired?project=12, sent with an enquiry about that project.
+export function PortfolioGrid({ items, heading, openProject }: { items: PortfolioEntry[]; heading: string; openProject?: string }) {
   const [category, setCategory] = useState<PortfolioCategory>("All");
   const [shownCount, setShownCount] = useState(PORTFOLIO_FIRST_LOAD);
-  const [open, setOpen] = useState<{ at: SlidePosition; trigger: HTMLElement } | null>(null);
+  const [open, setOpen] = useState<{ at: SlidePosition; trigger: HTMLElement | null } | null>(() => {
+    const index = items.findIndex(({ id }) => id === openProject);
+    return index >= 0 ? { at: { project: index, image: 0 }, trigger: null } : null;
+  });
   const { grid, columns } = useColumns(category);
   const sentinel = useRef<HTMLDivElement>(null);
   const visible = category === "All" ? items : items.filter((item) => item.categories.includes(category));

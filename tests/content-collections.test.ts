@@ -52,3 +52,26 @@ test("optional portfolio fields accept empty values and a list of photos", () =>
   assert.throws(() => validateContent(fields, { ...base, gallery: ["javascript:alert(1)"] }));
   assert.throws(() => validateContent(fields, { ...base, image: "" }));
 });
+
+test("an FAQ can sit in several categories, and one saved with a single category still reads as a list", async () => {
+  const { readField } = await import("../src/lib/content/collections");
+  const { toFaq } = await import("../src/lib/faq");
+  const faq = fieldsFor(getCollection("faq")!);
+  const categories = faq.find(({ name }) => name === "categories")!;
+  assert.deepEqual(readField(categories, { category: "Shipping" }), ["Shipping"]);
+  assert.deepEqual(readField(categories, { categories: ["General", "Design"], category: "Shipping" }), ["General", "Design"]);
+  assert.deepEqual(validateContent(faq, { question: "Q?", answer: "A.", categories: ["General", "Shipping"], showOnHome: false, homeOrder: 0 }).categories, ["General", "Shipping"]);
+  assert.throws(() => validateContent(faq, { question: "Q?", answer: "A.", categories: [], showOnHome: false, homeOrder: 0 }), /Tick at least one option under Categories/);
+  assert.deepEqual(toFaq({ id: "1", question: "Q?", answer: "A.", category: "Products", showOnHome: false, homeOrder: 0 }).categories, ["Products"]);
+});
+
+test("a portfolio item shows Shop Now unless turned off, and takes 3 extra photos at most", async () => {
+  const { readField } = await import("../src/lib/content/collections");
+  const portfolio = fieldsFor(getCollection("portfolio")!);
+  const shopNow = portfolio.find(({ name }) => name === "showShopNow")!;
+  assert.equal(readField(shopNow, {}), true);
+  assert.equal(readField(shopNow, { showShopNow: false }), false);
+  const item = { title: "Box", image: "/images/a.webp", categories: ["Journals"], gallery: ["/images/b.webp", "/images/c.webp", "/images/d.webp"], showShopNow: false };
+  assert.equal(validateContent(portfolio, item).showShopNow, false);
+  assert.throws(() => validateContent(portfolio, { ...item, gallery: [...item.gallery, "/images/e.webp"] }), /up to 3 photos/);
+});

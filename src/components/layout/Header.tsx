@@ -490,13 +490,6 @@ export function Header({ showAdminLink = false, shopMenu = DEFAULT_SHOP_MENU }: 
                   )}
                 </motion.div>
               ))}
-              <Link
-                href="/blog"
-                className="block origin-left py-3 text-base transition-all hover:scale-95 hover:text-mauve"
-                onClick={() => setMobileOpen(false)}
-              >
-                Inside Our Mind
-              </Link>
               <div className="mt-4 flex flex-col gap-1 border-t border-line/80 pt-4">
                 <Link
                   href="/login"

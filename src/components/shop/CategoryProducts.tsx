@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { pageNumbers, paginate, type ShopGroup } from "@/lib/catalog";
 import { ProductCard } from "./ProductCard";
+import { ListAnalytics } from "@/components/analytics/ListAnalytics";
 
 const spring = { type: "spring", bounce: 0, duration: 0.35 } as const;
 const ROW_SIZE = 4;
@@ -100,6 +101,7 @@ export function CategoryProducts({ group }: { group: ShopGroup }) {
         </div>
       )}
 
+      <ListAnalytics list={`${group.name}${type ? ` · ${type}` : ""} · page ${page}`} products={items} />
       <div ref={grid} className="mt-8 scroll-mt-24">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={`${type ?? "All"}-${page}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">

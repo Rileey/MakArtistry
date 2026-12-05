@@ -4,7 +4,10 @@ import { AdminPageHeader, DataTable, DataTableHead, EmptyState, ListFilters, Sta
 import { formatDateTime } from "@/lib/admin/format";
 import { CONTACT_STATUSES } from "@/lib/admin/workflows";
 import { requirePermission } from "@/lib/auth/dal";
+import { contactReferenceSchema } from "@/lib/contact";
 import { prisma } from "@/lib/db";
+
+const about = (reference: unknown) => contactReferenceSchema.safeParse(reference).data;
 
 export default async function ContactsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   await requirePermission("contacts.view");
@@ -29,7 +32,10 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
                     {!contact.isRead && <UnreadDot />}
                     <span className="block text-[13px] text-ink-soft">{contact.email}</span>
                   </td>
-                  <td className={`${tableCellClass} hidden sm:table-cell`}>{contact.subject}</td>
+                  <td className={`${tableCellClass} hidden sm:table-cell`}>
+                    {contact.subject}
+                    {about(contact.reference) && <span className="block truncate text-[13px] text-ink-soft">About {about(contact.reference)?.title}</span>}
+                  </td>
                   <td className={tableCellClass}><StatusPill status={contact.status} /></td>
                   <td className={`${tableCellClass} hidden whitespace-nowrap text-ink-soft lg:table-cell`}>{formatDateTime(contact.createdAt)}</td>
                 </tr>

@@ -41,3 +41,8 @@ test("redirects pass straight through", async () => {
   const redirect = Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/admin;307;" });
   await assert.rejects(formAction(async () => { throw redirect; }), (error) => error === redirect);
 });
+
+test("a failure inside a list is named after the list, not its index", async () => {
+  const schema = z.object({ tagIds: z.array(z.string().cuid()) });
+  assert.equal(await reason(async () => schema.parse({ tagIds: ["not-a-cuid"] })), "Tag ids isn’t valid.");
+});

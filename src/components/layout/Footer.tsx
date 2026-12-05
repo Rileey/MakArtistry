@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { askAgain } from "@/lib/analytics/consent";
 import type { SiteDetails } from "@/lib/data/content-defaults";
 import Link from "next/link";
 import { useState } from "react";
@@ -217,10 +218,16 @@ export function Footer({ site }: { site: SiteDetails }) {
                 Shipping Policy
               </Link>
             </li>
-            <li className="transition-all duration-500 ease-out hover:scale-95">
+            <li className="transition-all duration-500 ease-out after:mx-0.5 after:text-ink after:content-['|'] hover:scale-95 sm:after:mx-2">
               <Link className="transition-all duration-500 ease-out hover:scale-95 hover:text-mauve" href="/terms-of-service">
                 Terms of Use
               </Link>
+            </li>
+            {/* Changing your mind has to be as easy as agreeing was, so it sits with the policies. */}
+            <li className="transition-all duration-500 ease-out hover:scale-95">
+              <button type="button" onClick={askAgain} className="transition-all duration-500 ease-out hover:scale-95 hover:text-mauve">
+                Cookie choices
+              </button>
             </li>
           </ul>
         </div>

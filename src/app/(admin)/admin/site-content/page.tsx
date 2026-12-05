@@ -1,4 +1,5 @@
 import { AdminPageHeader, adminButtonClass, adminCheckRowClass, adminDangerButtonClass, adminInputClass, adminLabelClass, adminPanelClass, adminPanelTitleClass } from "@/components/admin/AdminUI";
+import { loadPickerMedia } from "@/lib/admin/picker-media";
 import { AdminForm, ConfirmButton, SubmitButton } from "@/components/admin/AdminFormControls";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
@@ -28,7 +29,7 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
   const [slides, headers, media] = await Promise.all([
     prisma.homeHeroSlide.findMany({ orderBy: { sortOrder: "asc" }, include: { image: true } }),
     prisma.pageHeader.findMany({ include: { image: true } }),
-    prisma.mediaAsset.findMany({ where: { kind: "IMAGE", folder: "makartistry/site-content" }, orderBy: { createdAt: "desc" }, select: { id: true, altText: true, secureUrl: true } }),
+    loadPickerMedia(),
   ]);
 
   return (
@@ -41,7 +42,7 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
           {slides.map((slide, slideIndex) => (
             <AdminForm id={`hero-slide-${slide.id}`} key={slide.id} action={saveHeroSlide} className={`${cardClass} space-y-4`}>
               <input type="hidden" name="id" value={slide.id} />
-              <ImagePicker name="imageId" label="Slide image" media={media} selected={[slide.imageId]} required disabled={!canUpdate} eager={slideIndex === 0} />
+              <ImagePicker name="imageId" label="Slide image" library="Site content" media={media} selected={[slide.imageId]} required disabled={!canUpdate} eager={slideIndex === 0} />
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={adminLabelClass}>Title<input name="title" defaultValue={slide.title} required disabled={!canUpdate} className={field} /></label>
                 <label className={adminLabelClass}>Subtitle<input name="subtitle" defaultValue={slide.subtitle ?? ""} disabled={!canUpdate} className={field} /></label>
@@ -65,7 +66,7 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
           {canUpdate && (
             <AdminForm id="hero-slide-new" action={saveHeroSlide} className={`${cardClass} space-y-4 border-dashed border-line-strong`}>
               <h3 className={adminPanelTitleClass}>New slide</h3>
-              <ImagePicker name="imageId" label="Slide image" media={media} required />
+              <ImagePicker name="imageId" label="Slide image" library="Site content" media={media} required />
               {sourceSlide && <p className="rounded-lg bg-mauve-pale/30 px-3 py-2 text-[13px] text-ink-soft">The live fallback uses <code>{sourceSlide.image}</code>. Upload or select that image before saving this slide.</p>}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className={adminLabelClass}>Title<input name="title" defaultValue={sourceSlide?.title ?? ""} required className={field} /></label>
@@ -93,7 +94,7 @@ export default async function SiteContentPage({ searchParams }: { searchParams: 
               <AdminForm id={`page-header-${pageKey}`} key={pageKey} action={savePageHeader} className={`${cardClass} space-y-4`}>
                 <input type="hidden" name="pageKey" value={pageKey} />
                 <h3 className={`${adminPanelTitleClass} capitalize`}>{pageKey.replace("-", " ")}</h3>
-                <ImagePicker name="imageId" label={`${pageKey} header image`} media={media} selected={header ? [header.imageId] : []} required disabled={!canUpdate} />
+                <ImagePicker name="imageId" label={`${pageKey} header image`} library="Site content" media={media} selected={header ? [header.imageId] : []} required disabled={!canUpdate} />
                 <label className={adminLabelClass}>Alt text<input name="altText" defaultValue={header?.altText ?? ""} required disabled={!canUpdate} className={field} /></label>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className={adminLabelClass}>Title override<input name="title" defaultValue={header?.title ?? ""} disabled={!canUpdate} className={field} /></label>

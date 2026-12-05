@@ -437,7 +437,7 @@ h4,
   accent-color: var(--mak-accent);
 }
 .admin-root button:not(:disabled):active,
-.admin-root .press:active {
+.press:active {
   transform: scale(0.97);
   transition: transform 100ms ease-out;
 }
@@ -495,7 +495,7 @@ h4,
 }
 @media (prefers-reduced-motion: reduce) {
   .admin-root button:active,
-  .admin-root .press:active {
+  .press:active {
     transform: none;
   }
   .admin-disclosure > summary .admin-chevron {
@@ -562,6 +562,14 @@ h4,
 .article-body img {
   border-radius: 0.5rem;
   max-width: 100%;
+}
+/* In the editor, a clicked image is selected: Backspace removes it, dragging moves it. */
+.ProseMirror img {
+  cursor: grab;
+}
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--mak-accent);
+  outline-offset: 2px;
 }
 
 /* Legal text keeps its smaller size inside the shared article styles */

@@ -9,6 +9,7 @@ import { requirePermission } from "@/lib/auth/dal";
 import { prisma } from "@/lib/db";
 import { normalizeCategoryTabs } from "@/lib/category-tabs";
 import { slugify } from "@/lib/slug";
+import { tagIdSchema } from "@/lib/tag-id";
 
 const schema = z.object({ id: z.string().cuid().optional().or(z.literal("")), name: z.string().trim().min(2).max(120), description: z.string().trim().max(300), slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), status: z.enum(["ACTIVE", "ARCHIVED"]), tabs: z.string().max(2000), variant: z.enum(["editorial", "commerce"]) });
 
@@ -27,7 +28,7 @@ async function writeSaveCategory(formData: FormData) {
   revalidatePath("/admin/categories"); revalidatePath("/shop"); revalidatePath("/shop/category/[slug]", "page");
 }
 
-const tagSchema = z.object({ id: z.string().cuid().or(z.string().regex(/^tag_[a-z_]+$/)).optional().or(z.literal("")), kind: z.enum(["EVENT", "COLLECTION"]), name: z.string().trim().min(2).max(80), slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80), description: z.string().trim().max(300), status: z.enum(["ACTIVE", "ARCHIVED"]) });
+const tagSchema = z.object({ id: tagIdSchema.optional().or(z.literal("")), kind: z.enum(["EVENT", "COLLECTION"]), name: z.string().trim().min(2).max(80), slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80), description: z.string().trim().max(300), status: z.enum(["ACTIVE", "ARCHIVED"]) });
 
 // Events and collections. Archiving one takes it out of the menu and the shop, and keeps its products tagged.
 export async function saveTag(formData: FormData) {

@@ -9,6 +9,7 @@ import { getPageHeader } from "@/lib/repositories/site-content";
 import { getCategoryGroups, getPublishedCategories, getPublishedProducts, getShopTags } from "@/lib/repositories/products";
 import { searchProducts, tagGroups, type ShopGroup } from "@/lib/catalog";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { ListAnalytics } from "@/components/analytics/ListAnalytics";
 import type { Product } from "@/lib/types";
 import { ShopViewSwitch, type ShopView } from "@/components/shop/ShopViewSwitch";
 import { PublicEditLink } from "@/components/admin/PublicEditControls";
@@ -163,6 +164,7 @@ function SearchResults({ query, results, eagerImage }: { query: string; results:
       </form>
       {results.length > 0 ? (
         <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+          <ListAnalytics list={`Search · ${query}`} products={results} />
           {results.map((product) => <ProductCard key={product.slug} product={product} eager={product.images[0] === eagerImage} sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 280px" />)}
         </div>
       ) : (

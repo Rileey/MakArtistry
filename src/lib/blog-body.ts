@@ -105,6 +105,8 @@ export function docToText(doc: ArticleDoc) {
   return out.join(" ").trim();
 }
 
+export const docImages = (doc: ArticleDoc) => doc.content.flatMap((node) => (node.type === "image" ? [node.attrs.src] : []));
+
 export const docHasContent = (doc: ArticleDoc) => docToText(doc).length > 0 || doc.content.some(({ type }) => type === "image");
 
 export function readTimeLabel(doc: ArticleDoc) {

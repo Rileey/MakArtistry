@@ -54,7 +54,9 @@ async function writeSaveContentItem(formData: FormData) {
       if (field.name === "image" && media?.width && media.height) Object.assign(sizes, { width: media.width, height: media.height });
     } else raw[field.name] = value ?? "";
   }
-  const data = { ...existing, ...validateContent(fields, raw), ...(collection.key === "portfolio" ? { width: sizes.width ?? existing.width ?? 1200, height: sizes.height ?? existing.height ?? 1200 } : {}) };
+  // A field that replaced an older one takes over its value, so the old key goes.
+  const previous = Object.fromEntries(Object.entries(existing).filter(([key]) => !fields.some(({ from }) => from === key)));
+  const data = { ...previous, ...validateContent(fields, raw), ...(collection.key === "portfolio" ? { width: sizes.width ?? existing.width ?? 1200, height: sizes.height ?? existing.height ?? 1200 } : {}) };
   const enabled = collection.singleton ? true : formData.get("enabled") === "on";
   const metadata = await requestAuditMetadata();
   const saved = await prisma.$transaction(async (tx) => {

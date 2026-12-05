@@ -1,6 +1,7 @@
 import "server-only";
 import { reportFallback } from "@/lib/database-fallback";
 import { cache } from "react";
+import { toFaq, type SavedFaq } from "@/lib/faq";
 import { databaseConfigured, prisma } from "@/lib/db";
 import { defaultBlogText, defaultClientLogos, defaultContactText, defaultDigitalCards, defaultFaqText, defaultFaqs, defaultHomeText, defaultInspiredText, defaultLegal, defaultOurStory, defaultPortfolio, defaultDigitalIllustrationText, defaultDigitalProductText, defaultProductPageText, defaultShopText, defaultSiteDetails, defaultTeam, defaultTestimonials, defaultValues, type ClientLogo, type DigitalCard, type FaqItem, type LegalContent, type OurStoryContent, type PortfolioEntry, type SiteDetails, type TeamMember, type TestimonialItem, type ValueItem } from "@/lib/data/content-defaults";
 
@@ -33,7 +34,7 @@ async function loadPage<T>(key: string, fallback: T): Promise<T> {
   }
 }
 
-export const getFaqs = () => loadCollection<FaqItem>("faq", defaultFaqs);
+export const getFaqs = async () => (await loadCollection<SavedFaq>("faq", defaultFaqs)).map(toFaq);
 export const getTestimonials = () => loadCollection<TestimonialItem>("testimonial", defaultTestimonials);
 export const getPortfolio = () => loadCollection<PortfolioEntry>("portfolio", defaultPortfolio);
 export const getDigitalCards = () => loadCollection<DigitalCard>("digital-card", defaultDigitalCards);

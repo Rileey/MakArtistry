@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requestAuditMetadata } from "@/lib/audit";
 import { requirePermission } from "@/lib/auth/dal";
-import { blogBodySchema, docHasContent, toArticleDoc } from "@/lib/blog-body";
+import { blogBodySchema, docHasContent, docImages, toArticleDoc } from "@/lib/blog-body";
 import { prisma } from "@/lib/db";
 
 const postSchema = z.object({ id: z.string().cuid().optional().or(z.literal("")), slug: z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(180), title: z.string().trim().min(2).max(220), subtitle: z.string().trim().max(250), excerpt: z.string().trim().min(20).max(500), coverMediaId: z.string().cuid().optional().or(z.literal("")), coverAlt: z.string().trim().max(300), categoryId: z.string().cuid(), authorId: z.string().cuid(), featured: z.boolean(), seoTitle: z.string().trim().max(180), seoDescription: z.string().trim().max(320), scheduledAt: z.string().optional(), intent: z.enum(["draft", "publish", "schedule", "archive"]) });
@@ -30,6 +30,10 @@ async function writeSaveBlogPost(formData: FormData) {
   const [author, category, cover] = await Promise.all([prisma.user.findFirst({ where: { id: parsed.authorId, userType: "STAFF", status: "ACTIVE" } }), prisma.blogCategory.findFirst({ where: { id: parsed.categoryId, status: "ACTIVE" } }), parsed.coverMediaId ? prisma.mediaAsset.findFirst({ where: { id: parsed.coverMediaId, kind: "IMAGE" } }) : null]);
   if (!author || !category || (parsed.coverMediaId && !cover)) throw new FormError("The selected author, category, or cover image is invalid.");
   const current = parsed.id ? await prisma.blogPost.findUniqueOrThrow({ where: { id: parsed.id } }) : null;
+  // Images already in the post stay. A new one must be in the media library, so the article never shows a file from elsewhere.
+  const before = new Set(current ? docImages(toArticleDoc(current.body)) : []);
+  const added = [...new Set(docImages(toArticleDoc(body)))].filter((src) => !before.has(src) && !src.startsWith("/images/"));
+  if (added.length && new Set((await prisma.mediaAsset.findMany({ where: { secureUrl: { in: added }, kind: "IMAGE" }, select: { secureUrl: true } })).map(({ secureUrl }) => secureUrl)).size !== added.length) throw new FormError("One or more images in the article are no longer in the media library. Add them again.");
   if ((current?.status === "PUBLISHED" || current?.status === "SCHEDULED") && parsed.intent === "draft") await requirePermission("blog.publish");
   if (current?.status === "PUBLISHED" && current.slug !== parsed.slug) throw new FormError("Published post slugs cannot change until the post is unpublished.");
   const status: BlogPostStatus = parsed.intent === "archive" ? "ARCHIVED" : parsed.intent === "publish" ? "PUBLISHED" : parsed.intent === "schedule" ? "SCHEDULED" : "DRAFT";

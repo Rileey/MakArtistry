@@ -2,9 +2,10 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Pipette, Plus, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { HexColorInput, HexColorPicker } from "react-colorful";
 import { MAX_COLOURS } from "@/lib/colours";
+import { COLOUR_WHEEL, STARTING_COLOURS, sampleScreenColour, useEyeDropper } from "@/lib/colour-picking";
 
 export const outlineButton = "flex items-center gap-2 border border-ink px-4 py-2 text-sm font-medium transition-colors hover:bg-canvas-soft active:scale-[0.97]";
 export const solidButton = "flex items-center gap-2 bg-mauve px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-mauve-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50";
@@ -43,16 +44,6 @@ export function StepBody({ open, className, children }: { open: boolean; classNa
     </AnimatePresence>
   );
 }
-
-const COLOUR_WHEEL = "conic-gradient(#e05a5a, #e8c14d, #6cc47f, #5aa9e6, #a5668b, #e05a5a)";
-// A new colour starts on one of these that is not in the list yet, so it never opens as a repeat.
-const STARTING_COLOURS = ["#a5668b", "#5aa9e6", "#e8c14d", "#6cc47f", "#e05a5a", "#2f4858", "#f2a65a", "#7b6cc4", "#d17ba8", "#3c8d7a"];
-
-type EyeDropperResult = { sRGBHex: string };
-type EyeDropperWindow = Window & { EyeDropper?: new () => { open: () => Promise<EyeDropperResult> } };
-
-const subscribeNever = () => () => {};
-const useEyeDropper = () => useSyncExternalStore(subscribeNever, () => "EyeDropper" in window, () => false);
 
 // Any number of colours up to MAX_COLOURS, each shown and typed as a hex code. A colour joins the list
 // as it is picked, so nothing is lost if the customer moves on without pressing Done. Cancel undoes it.
@@ -101,13 +92,8 @@ export function ColourChoice({ label, value, onChange }: { label: string; value:
   }
 
   async function sample() {
-    const EyeDropper = (window as EyeDropperWindow).EyeDropper;
-    if (!EyeDropper) return;
-    try {
-      pick((await new EyeDropper().open()).sRGBHex);
-    } catch {
-      // The customer pressed Escape.
-    }
+    const sampled = await sampleScreenColour();
+    if (sampled) pick(sampled);
   }
 
   return (

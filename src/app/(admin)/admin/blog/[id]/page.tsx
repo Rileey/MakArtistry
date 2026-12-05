@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { loadPickerMedia } from "@/lib/admin/picker-media";
 import { AdminPageHeader, Panel, adminDangerButtonClass, adminPanelClass } from "@/components/admin/AdminUI";
 import { ConfirmButton } from "@/components/admin/AdminFormControls";
 import { BlogPostForm } from "@/components/admin/BlogPostForm";
@@ -9,7 +10,7 @@ import { deleteBlogPost, saveBlogPost } from "../actions";
 export default async function EditBlogPostPage({ params }: { params: Promise<{ id: string }> }) {
   const principal = await requirePermission("blog.view");
   const id = (await params).id;
-  const [post, categories, authors, media] = await Promise.all([prisma.blogPost.findUnique({ where: { id } }), prisma.blogCategory.findMany({ where: { status: "ACTIVE" }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }), prisma.user.findMany({ where: { userType: "STAFF", status: "ACTIVE" }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }), prisma.mediaAsset.findMany({ where: { kind: "IMAGE", folder: "makartistry/blog" }, orderBy: { createdAt: "desc" }, select: { id: true, altText: true, secureUrl: true } })]);
+  const [post, categories, authors, media] = await Promise.all([prisma.blogPost.findUnique({ where: { id } }), prisma.blogCategory.findMany({ where: { status: "ACTIVE" }, orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }), prisma.user.findMany({ where: { userType: "STAFF", status: "ACTIVE" }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }), loadPickerMedia()]);
   if (!post) notFound();
   return (
     <div>

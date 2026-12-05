@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
 import {
-  ExternalLink, Images, Inbox, LayoutDashboard, LayoutList, MessageSquareText, LogOut, Menu, Newspaper, Package, PanelsTopLeft,
+  ChartNoAxesColumn, ExternalLink, Images, Inbox, LayoutDashboard, LayoutList, MessageSquareText, LogOut, Menu, Newspaper, Package, PanelsTopLeft,
   PencilRuler, ScrollText, ShieldCheck, ShoppingBag, Tags, Users, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -15,7 +15,12 @@ import type { PermissionKey } from "@/lib/auth/permissions";
 type Destination = { href: string; label: string; permission: PermissionKey; icon: LucideIcon };
 
 const navigation: { heading?: string; items: Destination[] }[] = [
-  { items: [{ href: "/admin", label: "Dashboard", permission: "dashboard.view", icon: LayoutDashboard }] },
+  {
+    items: [
+      { href: "/admin", label: "Dashboard", permission: "dashboard.view", icon: LayoutDashboard },
+      { href: "/admin/analytics", label: "Analytics", permission: "analytics.view", icon: ChartNoAxesColumn },
+    ],
+  },
   {
     heading: "Sales",
     items: [

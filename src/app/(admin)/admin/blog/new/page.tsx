@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loadPickerMedia } from "@/lib/admin/picker-media";
 import { AdminPageHeader } from "@/components/admin/AdminUI";
 import { BlogPostForm } from "@/components/admin/BlogPostForm";
 import { requirePermission } from "@/lib/auth/dal";
@@ -31,11 +32,7 @@ export default async function NewBlogPostPage({
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true },
     }),
-    prisma.mediaAsset.findMany({
-      where: { kind: "IMAGE", folder: "makartistry/blog" },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, altText: true, secureUrl: true },
-    }),
+    loadPickerMedia(),
     sourceSlug
       ? prisma.blogPost.findUnique({ where: { slug: sourceSlug }, select: { id: true } })
       : null,

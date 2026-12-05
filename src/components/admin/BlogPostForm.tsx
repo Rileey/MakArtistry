@@ -7,6 +7,7 @@ import { FormActionBar, adminButtonClass, adminCheckRowClass, adminDangerButtonC
 import { ImagePicker, type PickerMedia } from "@/components/admin/ImagePicker";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { docHasContent, emptyDoc, toArticleDoc } from "@/lib/blog-body";
+import { BUILT_IN_LIBRARIES } from "@/lib/media-libraries";
 import { slugify } from "@/lib/slug";
 
 type InitialPost = { id: string; slug: string; title: string; subtitle: string | null; excerpt: string; body: unknown; coverMediaId: string | null; coverAlt: string; categoryId: string; authorId: string; featured: boolean; seoTitle: string | null; seoDescription: string | null; scheduledAt: Date | null; status: string };
@@ -34,14 +35,14 @@ export function BlogPostForm({ action, post, categories, authors, media, canPubl
         </label>
         <div>
           <p className={`${adminLabelClass} mb-1.5`}>Body</p>
-          <RichTextEditor label="Article body" initialDoc={initialDoc} onChange={setDoc} />
+          <RichTextEditor label="Article body" initialDoc={initialDoc} onChange={setDoc} images={{ media, library: "Blog", uploadFolder: BUILT_IN_LIBRARIES.blog }} />
         </div>
       </section>
 
       <section className={`${adminPanelClass} p-5`}>
         <h2 className={adminPanelTitleClass}>Cover image</h2>
-        <p className="mb-4 mt-0.5 text-xs text-ink-soft">Choose from the blog library.</p>
-        <ImagePicker name="coverMediaId" label="Cover image" eager media={media} selected={post?.coverMediaId ? [post.coverMediaId] : []} />
+        <p className="mb-4 mt-0.5 text-xs text-ink-soft">Choose from the media library.</p>
+        <ImagePicker name="coverMediaId" label="Cover image" library="Blog" eager media={media} selected={post?.coverMediaId ? [post.coverMediaId] : []} />
         <label className={`mt-4 ${adminLabelClass}`}>Cover alt text<input name="coverAlt" defaultValue={post?.coverAlt ?? ""} className={field} /></label>
       </section>
 

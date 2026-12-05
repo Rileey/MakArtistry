@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminPageHeader, EmptyState, FilterTabs, StatusPill, adminPanelClass, tableRowClass, tableRowLinkClass } from "@/components/admin/AdminUI";
 import { hasPermission, requirePermission } from "@/lib/auth/dal";
-import { CONTENT_COLLECTIONS, getCollection } from "@/lib/content/collections";
+import { CONTENT_COLLECTIONS, getCollection, readField } from "@/lib/content/collections";
 import { prisma } from "@/lib/db";
 import { moveContentItem } from "../actions";
 
@@ -15,6 +15,11 @@ export default async function ContentListPage({ params }: { params: Promise<{ co
   if (!collection) notFound();
   const rows = await prisma.contentItem.findMany({ where: { collection: collection.key }, orderBy: { sortOrder: "asc" } });
   const canUpdate = hasPermission(principal, "site_content.update");
+  const subtitleField = collection.fields.find(({ name }) => name === collection.subtitleField);
+  const subtitle = subtitleField && ((data: Record<string, unknown>) => {
+    const value = readField(subtitleField, data);
+    return Array.isArray(value) ? value.join(", ") : String(value ?? "");
+  });
   const tabs = CONTENT_COLLECTIONS.map(({ key, label }) => ({ href: `/admin/content/${key}`, label, current: key === collection.key }));
   return (
     <div>
@@ -29,7 +34,7 @@ export default async function ContentListPage({ params }: { params: Promise<{ co
                 <li key={row.id} className={`${tableRowClass} flex items-center justify-between gap-4 px-5 py-3 text-sm`}>
                   <div className="min-w-0">
                     <Link href={`/admin/content/${collection.key}/${row.id}`} className={`block truncate ${tableRowLinkClass}`}>{data[collection.titleField]}</Link>
-                    {collection.subtitleField && <span className="block truncate text-[13px] text-ink-soft">{data[collection.subtitleField]}</span>}
+                    {subtitle && <span className="block truncate text-[13px] text-ink-soft">{subtitle(data)}</span>}
                   </div>
                   <div className="relative z-10 flex shrink-0 items-center gap-3">
                     {!row.enabled && <StatusPill status="ARCHIVED" />}

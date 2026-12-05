@@ -1,5 +1,6 @@
 export const PERMISSIONS = [
   "dashboard.view",
+  "analytics.view",
   "products.view",
   "products.create",
   "products.update",
@@ -36,6 +37,7 @@ export type PermissionKey = (typeof PERMISSIONS)[number];
 
 export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   "dashboard.view": "View the admin dashboard",
+  "analytics.view": "View visitor and sales analytics",
   "products.view": "View products",
   "products.create": "Create products",
   "products.update": "Edit products",
@@ -73,6 +75,7 @@ export type SystemRoleKey = (typeof SYSTEM_ROLE_KEYS)[number];
 
 const STORE_PERMISSIONS: PermissionKey[] = [
   "dashboard.view",
+  "analytics.view",
   "products.view",
   "products.create",
   "products.update",

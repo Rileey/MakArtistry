@@ -7,6 +7,7 @@ import type { Product, ProductCardVariant } from "@/lib/types";
 import { formatNaira } from "@/lib/data/products";
 import { useCart } from "@/components/cart/CartContext";
 import { isProductAvailable } from "@/lib/inventory";
+import { track } from "@/lib/analytics/track";
 import { PublicEditLink } from "@/components/admin/PublicEditControls";
 
 export function ProductCard({
@@ -23,10 +24,16 @@ export function ProductCard({
   const { addItem } = useCart();
   const href = `/shop/${product.slug}`;
   const available = isProductAvailable(product);
+  const asItem = { item_id: product.slug, item_name: product.title, item_category: product.category, price: product.price ?? undefined };
+
+  // Which card in a listing was clicked, so a product that is shown often and never opened can be
+  // told apart from one nobody is shown at all.
+  const select = () => track("select_item", { productSlug: product.slug, items: [asItem] });
 
   function quickAdd(e: React.MouseEvent) {
     e.preventDefault();
     if (product.price == null || !available) return;
+    track("add_to_cart", { productSlug: product.slug, currency: "NGN", value: product.price, quantity: 1, items: [{ ...asItem, quantity: 1 }] });
     addItem({
       productSlug: product.slug,
       title: product.title,
@@ -46,7 +53,7 @@ export function ProductCard({
           href={product.adminEditHref ?? "/admin/products"}
           label={`Edit ${product.title}`}
         />
-        <Link href={href} className="relative block aspect-square overflow-hidden bg-canvas-soft">
+        <Link href={href} onClick={select} className="relative block aspect-square overflow-hidden bg-canvas-soft">
           <Image
             src={product.images[0]}
             loading={eager ? "eager" : undefined}
@@ -57,7 +64,7 @@ export function ProductCard({
           />
         </Link>
         <div className="flex flex-1 flex-col items-center gap-1 px-4 pb-5 pt-4 text-center">
-          <Link href={href} className="font-display text-base font-medium hover:text-mauve">
+          <Link href={href} onClick={select} className="font-display text-base font-medium hover:text-mauve">
             {product.title}
           </Link>
           <p className="text-xs text-ink-muted">{product.subtitle}</p>
@@ -84,7 +91,7 @@ export function ProductCard({
         href={product.adminEditHref ?? "/admin/products"}
         label={`Edit ${product.title}`}
       />
-      <Link href={href} className="block">
+      <Link href={href} onClick={select} className="block">
         <div className="relative aspect-[1.1/1] overflow-hidden rounded-md bg-canvas-soft">
         <Image
           src={product.images[0]}

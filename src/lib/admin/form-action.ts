@@ -13,7 +13,9 @@ const humanize = (name: string) => {
 // Zod's own wording is for developers. A message set in a schema is kept as written.
 function describeIssue(issue: ZodIssue) {
   if (!/^(Too (small|big)|Invalid)\b/.test(issue.message)) return issue.message;
-  const field = humanize(String(issue.path.at(-1) ?? "this field"));
+  // An array index names nothing a person would recognise, so fall back to the nearest named key.
+  const named = issue.path.filter((part) => typeof part !== "number" && !/^\d+$/.test(String(part)));
+  const field = humanize(String(named.at(-1) ?? "this field"));
   if (issue.code === "too_small") return `${field} is too short.`;
   if (issue.code === "too_big") return `${field} is too long.`;
   if (field === "Slug") return "Slug can only use lowercase letters, numbers and hyphens.";

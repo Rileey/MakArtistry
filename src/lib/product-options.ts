@@ -23,7 +23,9 @@ export type AdminRule = { id: string; label: string; adjustmentType: string; amo
 
 export type SizeRow = { value?: string; label: string; priceDelta?: number };
 export type ColourRow = { value?: string; label: string; color: string; gallery: string[]; priceDelta?: number };
-export type CustomRow = { id: string; label: string; type: string; description: string; required: boolean; fee?: number; options: ColourRow[] };
+// `fieldId` is the id this row compiles to in the saved product. It is assigned once and then kept,
+// so renaming or reordering never changes the id a cart, an order or another field already refers to.
+export type CustomRow = { id: string; label: string; type: string; description: string; required: boolean; fee?: number; fieldId?: string; options: ColourRow[] };
 export type Customise = { on: boolean; fee?: number; rows: CustomRow[] };
 
 export const SIZE_ID = "size";
@@ -33,6 +35,7 @@ export const CUSTOM_FIELD_TYPES = [
   { type: "text", label: "Short text" },
   { type: "textarea", label: "Long text" },
   { type: "swatches", label: "Colour choice" },
+  { type: "colourWheel", label: "Colour wheel (any colour)" },
   { type: "upload", label: "File upload" },
   { type: "toggle", label: "Yes or no switch" },
 ];

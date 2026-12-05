@@ -134,16 +134,16 @@ const legalDoc = (sections: { heading: string; body: string }[]): ArticleDoc =>
 
 export const FAQ_CATEGORIES = ["General", "Products", "Services", "Shipping", "Design"] as const;
 
-export type FaqItem = { id: string; category: string; question: string; answer: string; showOnHome: boolean; homeOrder: number };
+export type FaqItem = { id: string; categories: string[]; question: string; answer: string; showOnHome: boolean; homeOrder: number };
 export type TestimonialItem = { id: string; name: string; company: string; quote: string; avatar: string };
-export type PortfolioEntry = { id: string; title: string; image: string; width: number; height: number; categories: string[]; description?: string; gallery?: string[]; client?: string; clientLogo?: string; shopHref?: string };
+export type PortfolioEntry = { id: string; title: string; image: string; width: number; height: number; categories: string[]; description?: string; gallery?: string[]; client?: string; clientLogo?: string; showShopNow?: boolean; shopHref?: string };
 export type DigitalCard = { id: string; title: string; description: string; image: string; href: string };
 export type TeamMember = { id: string; name: string; role: string; image: string };
 export type LegalContent = { title: string; updated: string; body: ArticleDoc };
 
 export const defaultFaqs: FaqItem[] = FAQS_SOURCE.map((faq, index) => ({
   id: String(index),
-  category: faq.c,
+  categories: [faq.c],
   question: faq.q,
   answer: faq.a,
   showOnHome: HOME_FAQ_ORDER.includes(faq.q),
@@ -155,7 +155,7 @@ export const defaultDigitalCards: DigitalCard[] = digitalDesignCards.map((card, 
 export const defaultTeam: TeamMember[] = TEAM_SOURCE.map((member, index) => ({ id: String(index), ...member }));
 
 export const defaultLegal: Record<string, LegalContent> = {
-  "privacy-policy": { title: "Privacy Policy", updated: "June 2026", body: legalDoc([
+  "privacy-policy": { title: "Privacy Policy", updated: "December 2026", body: legalDoc([
         {
           heading: "Information We Collect",
           body: "We collect the details you provide when placing an order, requesting a quote or contacting us — your name, email address, phone number, delivery address and order specifications. We do not collect payment card details directly; payments are processed by our payment providers.",
@@ -167,6 +167,18 @@ export const defaultLegal: Record<string, LegalContent> = {
         {
           heading: "Data Retention",
           body: "Order records are retained for accounting and warranty purposes. You may request deletion of your personal data at any time by contacting us.",
+        },
+        {
+          heading: "Cookies & Measurement",
+          body: "We count how the shop is used so we can improve it, and nothing is recorded until you accept the notice that appears when you first visit. If you accept, we store a random identifier that lasts for that visit only — it is not linked to your name, your email address or any account. We record which pages you open, which products you look at, what you add to your basket and whether an order is placed. We also record the country you are connecting from, whether you are on a phone, tablet or computer, and the name of the website that sent you to us. We never store your IP address, and we never see the full address of the page you came from or anything you typed into a search engine. These records are deleted automatically after six months.",
+        },
+        {
+          heading: "Google Analytics",
+          body: "The same information is also sent to Google Analytics, which helps us understand our audience. It is loaded with Google Consent Mode, so it records nothing at all until you accept, and advertising and personalisation signals are switched off permanently — your activity is never used to target advertising to you. Google also notes some actions automatically, such as how far down a page you scroll and links you follow away from the shop.",
+        },
+        {
+          heading: "Changing Your Mind",
+          body: "You can change or withdraw your answer at any time using the Cookie choices link at the bottom of every page. Declining costs you nothing: the shop works exactly the same either way, and we simply stop counting.",
         },
         {
           heading: "Contact",

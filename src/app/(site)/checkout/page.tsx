@@ -6,8 +6,20 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
 import { formatNaira } from "@/lib/data/products";
+import { useCheckoutAnalytics } from "@/lib/analytics/use-checkout";
 
 const SHIPPING_FLAT = 2500;
+
+/** Read on the dashboard, so these are the words the shop owner will see, not the form's keys. */
+const FIELD_LABELS: Record<"email" | "firstName" | "lastName" | "phone" | "address" | "city" | "state", string> = {
+  email: "Email address",
+  firstName: "First name",
+  lastName: "Last name",
+  phone: "Phone",
+  address: "Address",
+  city: "City",
+  state: "State",
+};
 
 const inputCls =
   "w-full border border-line bg-surface px-3 py-2.5 text-sm placeholder:text-ink-muted focus:border-mauve focus:outline-none";
@@ -26,14 +38,21 @@ export default function CheckoutPage() {
   const [state, setState] = useState<"idle" | "submitting" | "error">("idle");
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<{ orderNumber: string; total: number } | null>(null);
+  const { fieldTouched, noteError, notePurchase, noteShippingSubmitted } = useCheckoutAnalytics({
+    items,
+    subtotal,
+    shipping: SHIPPING_FLAT,
+  });
 
   function set(key: keyof typeof form, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
+    fieldTouched(FIELD_LABELS[key]);
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setState("submitting");
+    noteShippingSubmitted();
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -51,13 +70,16 @@ export default function CheckoutPage() {
         // Stock and rate limit refusals have nothing to do with what was typed.
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         setProblem(res.status === 409 || res.status === 429 ? body.error ?? null : null);
+        noteError(res.status === 409 ? "out_of_stock" : res.status === 429 ? "too_many_tries" : "details_rejected");
         setState("error");
         return;
       }
-      const data = await res.json();
+      const data = (await res.json()) as { orderNumber: string; total: number };
+      notePurchase(data.orderNumber, data.total);
       setConfirmed(data);
       clear();
     } catch {
+      noteError("network");
       setState("error");
     }
   }

@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   description: "A visual story from the Mak Artistry portfolio playground.",
 };
 
-export default async function GetInspiredPage() {
-  const [items, text] = await Promise.all([getPortfolio(), getInspiredText()]);
+export default async function GetInspiredPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
+  const [items, text, { project }] = await Promise.all([getPortfolio(), getInspiredText(), searchParams]);
   return (
     <div className="-mt-[72px]">
       <PageHero
@@ -19,7 +19,7 @@ export default async function GetInspiredPage() {
         crumbs={[{ label: "Get Inspired" }]}
         image="/images/01JX65CE0WHFZRHZY9T5986SR8.webp"
       />
-      <PortfolioGrid items={items} heading={text.gridHeading} />
+      <PortfolioGrid items={items} heading={text.gridHeading} openProject={project} />
       <section className="relative flex min-h-64 w-full items-center justify-center overflow-hidden px-5 py-12 text-center md:py-16">
         <div aria-hidden="true" className="absolute inset-0 bg-[url('/images/bg-main2.svg')] bg-center bg-no-repeat opacity-20" />
         <blockquote className="relative max-w-4xl pt-14">

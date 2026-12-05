@@ -4,22 +4,55 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, Trash2, X } from "lucide-react";
+import { useEffect } from "react";
 import { useCart } from "./CartContext";
+import { track } from "@/lib/analytics/track";
+import { cartItems } from "@/lib/analytics/cart";
 import { formatNaira } from "@/lib/data/products";
+import { HEX_COLOUR } from "@/lib/colours";
 
-function summarize(customization: Record<string, unknown>): string {
+// A chosen colour is a hex code, which says nothing as words. It is taken out of the text and shown
+// as the colour itself, which is the only honest way to print one.
+function summarize(customization: Record<string, unknown>): { text: string; colours: string[] } {
   const parts: string[] = [];
+  const colours: string[] = [];
   for (const [k, v] of Object.entries(customization)) {
     if (k === "quantity" || k === "terms" || k === "purpose" || k === "notes" || k === "color" || k.startsWith("reference") || v === false || v === "" || v == null) continue;
     if (v === true) parts.push(k.replace(/([A-Z])/g, " $1").toLowerCase());
     else if (Array.isArray(v)) parts.push(`${v.length} games`);
+    else if (typeof v === "string" && HEX_COLOUR.test(v)) colours.push(v);
     else if (typeof v === "string") parts.push(v.replace(/-/g, " "));
   }
-  return parts.slice(0, 3).join(" · ");
+  return { text: parts.slice(0, 3).join(" · "), colours: colours.slice(0, 4) };
+}
+
+function CartChoices({ text, colours }: { text: string; colours: string[] }) {
+  if (!text && colours.length === 0) return null;
+  return (
+    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-muted">
+      {text && <span className="min-w-0 truncate">{text}</span>}
+      {colours.map((colour) => (
+        <span
+          key={colour}
+          title={colour.toUpperCase()}
+          aria-label={`Colour ${colour.toUpperCase()}`}
+          className="size-3.5 shrink-0 rounded-full border border-line"
+          style={{ backgroundColor: colour }}
+        />
+      ))}
+    </p>
+  );
 }
 
 export function CartDrawer() {
   const { items, isOpen, close, removeItem, updateQuantity, subtotal } = useCart();
+
+  // Opening the cart is the step between adding something and starting checkout, so it is the
+  // place the funnel loses people quietly. Recorded once per opening, not on every change.
+  useEffect(() => {
+    if (isOpen) track("view_cart", { currency: "NGN", value: subtotal, items: cartItems(items) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the opening itself is the event
+  }, [isOpen]);
 
   return (
     <AnimatePresence>
@@ -85,17 +118,22 @@ export function CartDrawer() {
                             </Link>
                             <button
                               aria-label={`Remove ${item.title}`}
-                              onClick={() => removeItem(item.id)}
+                              onClick={() => {
+                                track("remove_from_cart", {
+                                  productSlug: item.productSlug,
+                                  currency: "NGN",
+                                  value: item.unitPrice * item.quantity,
+                                  quantity: item.quantity,
+                                  items: cartItems([item]),
+                                });
+                                removeItem(item.id);
+                              }}
                               className="text-ink-muted transition-colors hover:text-mauve"
                             >
                               <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                             </button>
                           </div>
-                          {summarize(item.customization) && (
-                            <p className="mt-0.5 truncate text-xs text-ink-muted">
-                              {summarize(item.customization)}
-                            </p>
-                          )}
+                          <CartChoices {...summarize(item.customization)} />
                           <div className="mt-auto flex items-center justify-between pt-2">
                             <div className="flex items-center border border-line">
                               <button

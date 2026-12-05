@@ -3,7 +3,10 @@
 import Image from "@tiptap/extension-image";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Bold, Heading1, Heading2, Heading3, Heading4, Italic, List, ListOrdered, Pilcrow, Redo2, Undo2, type LucideIcon } from "lucide-react";
+import { AnimatePresence } from "framer-motion";
+import { Bold, Heading1, Heading2, Heading3, Heading4, ImagePlus, Italic, List, ListOrdered, Pilcrow, Redo2, Undo2, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { ArticleImageDialog, type ArticleImages } from "@/components/admin/ArticleImageDialog";
 import type { ArticleDoc } from "@/lib/blog-body";
 
 const HEADINGS: { level: 1 | 2 | 3 | 4; icon: LucideIcon }[] = [
@@ -13,7 +16,7 @@ const HEADINGS: { level: 1 | 2 | 3 | 4; icon: LucideIcon }[] = [
   { level: 4, icon: Heading4 },
 ];
 
-function ToolButton({ label, icon: Icon, active, disabled, onClick }: { label: string; icon: LucideIcon; active?: boolean; disabled?: boolean; onClick: () => void }) {
+function ToolButton({ label, icon: Icon, active, disabled, onClick }: { label: string; icon: LucideIcon; active?: boolean; disabled?: boolean; onClick: (event: React.MouseEvent<HTMLButtonElement>) => void }) {
   return (
     <button
       type="button"
@@ -33,7 +36,9 @@ function ToolButton({ label, icon: Icon, active, disabled, onClick }: { label: s
 
 const Divider = () => <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />;
 
-export function RichTextEditor({ initialDoc, onChange, label }: { initialDoc: ArticleDoc; onChange: (doc: ArticleDoc) => void; label: string }) {
+// Images can be added only where the page that shows this text renders them, which is articles.
+export function RichTextEditor({ initialDoc, onChange, label, images }: { initialDoc: ArticleDoc; onChange: (doc: ArticleDoc) => void; label: string; images?: ArticleImages }) {
+  const [imageDialog, setImageDialog] = useState<HTMLElement | null>(null);
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -58,6 +63,7 @@ export function RichTextEditor({ initialDoc, onChange, label }: { initialDoc: Ar
       heading: HEADINGS.find(({ level }) => current?.isActive("heading", { level }))?.level,
       bullet: current?.isActive("bulletList") ?? false,
       ordered: current?.isActive("orderedList") ?? false,
+      image: current?.isActive("image") ?? false,
       canUndo: current?.can().undo() ?? false,
       canRedo: current?.can().redo() ?? false,
     }),
@@ -76,11 +82,30 @@ export function RichTextEditor({ initialDoc, onChange, label }: { initialDoc: Ar
         <Divider />
         <ToolButton label="Bullet list" icon={List} active={state?.bullet} onClick={() => editor?.chain().focus().toggleBulletList().run()} />
         <ToolButton label="Numbered list" icon={ListOrdered} active={state?.ordered} onClick={() => editor?.chain().focus().toggleOrderedList().run()} />
+        {images && (
+          <>
+            <Divider />
+            <ToolButton label="Add image" icon={ImagePlus} active={state?.image} onClick={(event) => setImageDialog(event.currentTarget)} />
+          </>
+        )}
         <Divider />
         <ToolButton label="Undo" icon={Undo2} disabled={!state?.canUndo} onClick={() => editor?.chain().focus().undo().run()} />
         <ToolButton label="Redo" icon={Redo2} disabled={!state?.canRedo} onClick={() => editor?.chain().focus().redo().run()} />
       </div>
       <EditorContent editor={editor} />
+      <AnimatePresence>
+        {images && imageDialog && (
+          <ArticleImageDialog
+            images={images}
+            trigger={imageDialog}
+            onClose={() => setImageDialog(null)}
+            onInsert={(image) => {
+              setImageDialog(null);
+              editor?.chain().focus().setImage(image).run();
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

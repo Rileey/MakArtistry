@@ -7,12 +7,14 @@ import {
   ContactPhoneIcon,
 } from "@/components/shared/GradientIcons";
 import { CallToAction } from "@/components/home/CallToAction";
-import { getContactText, getSiteDetails } from "@/lib/repositories/content";
+import { getContactText, getPortfolio, getSiteDetails } from "@/lib/repositories/content";
 
 export const metadata: Metadata = { title: "Contact Us" };
 
-export default async function ContactPage() {
-  const [text, site] = await Promise.all([getContactText(), getSiteDetails()]);
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ portfolio?: string }> }) {
+  const { portfolio } = await searchParams;
+  const [text, site, projects] = await Promise.all([getContactText(), getSiteDetails(), portfolio ? getPortfolio() : []]);
+  const project = projects.find(({ id }) => id === portfolio);
   const details = [
     { label: "Phone Number", value: site.phone, href: site.phoneLink, icon: ContactPhoneIcon },
     { label: "Email", value: site.email, href: `mailto:${site.email}`, icon: ContactMailIcon },
@@ -37,7 +39,7 @@ export default async function ContactPage() {
               {text.intro}
             </p>
           </div>
-          <ContactForm />
+          <ContactForm about={project && { id: project.id, title: project.title, image: project.image }} />
         </div>
       </div>
 

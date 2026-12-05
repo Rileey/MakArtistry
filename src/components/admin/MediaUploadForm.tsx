@@ -5,29 +5,12 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { adminButtonClass, adminHintClass, adminInputClass, adminLabelClass } from "@/components/admin/AdminUI";
 import { formatBytes } from "@/lib/admin/format";
+import { uploadMedia } from "@/lib/admin/upload-media";
 
 type Notice = { tone: "success" | "error"; text: string };
+export type LibraryChoice = { folder: string; name: string };
 
-async function postJson(url: string, body: unknown) {
-  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Upload failed. Try again.");
-  return data;
-}
-
-async function imageSize(file: File) {
-  if (!file.type.startsWith("image/")) return {};
-  try {
-    const bitmap = await createImageBitmap(file);
-    const size = { width: bitmap.width, height: bitmap.height };
-    bitmap.close();
-    return size;
-  } catch {
-    return {};
-  }
-}
-
-export function MediaUploadForm() {
+export function MediaUploadForm({ libraries, defaultFolder }: { libraries: LibraryChoice[]; defaultFolder?: string }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [fileLabel, setFileLabel] = useState<string | null>(null);
@@ -47,16 +30,10 @@ export function MediaUploadForm() {
     const fields = new FormData(form);
     const file = fields.get("file");
     if (!(file instanceof File) || !file.size) return;
-    const details = { mimeType: file.type, folder: fields.get("folder"), altText: fields.get("altText") ?? "" };
     setPending(true);
     setNotice(null);
     try {
-      const signed = await postJson("/api/admin/media/sign", { ...details, byteSize: file.size });
-      const { path, uploadUrl } = signed as { path: string; uploadUrl: string };
-      // The file goes straight to storage, so it never hits the 4.5 MB limit on Vercel functions.
-      const stored = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-      if (!stored.ok) throw new Error("The file could not be uploaded. Try again.");
-      await postJson("/api/admin/media/complete", { ...details, path, ...(await imageSize(file)) });
+      await uploadMedia(file, { folder: String(fields.get("folder")), altText: String(fields.get("altText") ?? "") });
       form.reset();
       setFileLabel(null);
       setNotice({ tone: "success", text: "Upload complete." });
@@ -89,10 +66,8 @@ export function MediaUploadForm() {
         <input ref={fileInput} name="file" type="file" required onChange={(event) => describeFile(event.target.files?.[0])} accept="image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm" className="sr-only" />
       </label>
       <label className={adminLabelClass}>Library
-        <select name="folder" className={`mt-1.5 ${adminInputClass}`}>
-          <option value="makartistry/products">Products</option>
-          <option value="makartistry/blog">Blog</option>
-          <option value="makartistry/site-content">Site content</option>
+        <select name="folder" defaultValue={defaultFolder} className={`mt-1.5 ${adminInputClass}`}>
+          {libraries.map(({ folder, name }) => <option key={folder} value={folder}>{name}</option>)}
         </select>
       </label>
       <label className={adminLabelClass}>Alt text

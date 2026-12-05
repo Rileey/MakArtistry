@@ -1,10 +1,7 @@
 import { z } from "zod";
 
-export const mediaFolderSchema = z.enum([
-  "makartistry/products",
-  "makartistry/blog",
-  "makartistry/site-content",
-]);
+// A library's folder. The routes also check that the library exists.
+export const mediaFolderSchema = z.string().max(120).regex(/^makartistry\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
