@@ -8,8 +8,11 @@ import type { CartCustomization, Product, ProductField } from "@/lib/types";
 import { computePrice, rulesMatch, validateConfiguration } from "@/lib/pricing";
 import { formatNaira } from "@/lib/data/products";
 import { useCart } from "@/components/cart/CartContext";
+import { track } from "@/lib/analytics/track";
+import { noteAdded, noteError, noteOptionChange } from "@/lib/analytics/product-visit";
 import { isProductAvailable, productAvailableQuantity } from "@/lib/inventory";
 import {
+  ColourWheelField,
   MultiSelectImagesField,
   QuantityField,
   SegmentedField,
@@ -60,6 +63,8 @@ function FieldRenderer({
       return <TextareaField field={field} value={value} onChange={onChange} error={error} />;
     case "upload":
       return <UploadField field={field} value={value} onChange={onChange} error={error} />;
+    case "colourWheel":
+      return <ColourWheelField field={field} value={value} onChange={onChange} error={error} />;
     case "multiSelectImages":
       return <MultiSelectImagesField field={field} value={value} onChange={onChange} error={error} eagerImage={eagerImage} />;
     case "modalFlow":
@@ -105,6 +110,8 @@ export function Configurator({ product }: { product: Product }) {
     availableQuantity === null ? field : { ...field, max: Math.max(field.min ?? 1, Math.min(field.max ?? Infinity, availableQuantity)) };
   const [config, setConfig] = useState<CartCustomization>({
     quantity: product.fields.find((f) => f.type === "quantity")?.min ?? 1,
+    // A field the admin gave a default opens already chosen, so the page shows a real variant.
+    ...Object.fromEntries(product.fields.filter((f) => f.defaultValue !== undefined).map((f) => [f.id, f.defaultValue!])),
   });
   const [illustration, setIllustration] = useState<IllustrationConfig | undefined>();
   const [modalOpen, setModalOpen] = useState(false);
@@ -151,11 +158,17 @@ export function Configurator({ product }: { product: Product }) {
     const next = { ...config, [fieldId]: value };
     setConfig(next);
     if (product.fields.find(({ id }) => id === fieldId)?.options?.some(({ gallery }) => gallery?.length)) productImages.show(photosFor(next));
+    // Whether the choice made the order dearer than the price on the shelf is the one thing worth
+    // knowing about an option change: a run of these with no add to cart is a price objection.
+    const chosen = computePrice(product, next);
+    noteOptionChange(product.price != null && chosen.unitPrice > product.price);
+    track("product_option_changed", { productSlug: product.slug, field: fieldId, unitPrice: chosen.unitPrice });
   }
 
   async function addToCart() {
     if (issues.length > 0) {
       setShowErrors(true);
+      noteError();
       return;
     }
     setAddState("adding");
@@ -177,6 +190,7 @@ export function Configurator({ product }: { product: Product }) {
       if (!res.ok) {
         setAddState("idle");
         setShowErrors(true);
+        noteError();
         return;
       }
       const verified = await res.json();
@@ -189,14 +203,28 @@ export function Configurator({ product }: { product: Product }) {
         customization,
         breakdown: verified.breakdown,
       });
+      noteAdded();
+      track("add_to_cart", {
+        productSlug: product.slug,
+        currency: "NGN",
+        value: verified.unitPrice * verified.quantity,
+        quantity: verified.quantity,
+        items: [{ item_id: product.slug, item_name: product.title, item_category: product.category, price: verified.unitPrice, quantity: verified.quantity }],
+      });
       setAddState("added");
       setTimeout(() => setAddState("idle"), 2000);
     } catch {
       setAddState("idle");
+      noteError();
     }
   }
 
   const isPanel = product.layout === "options-panel";
+
+  // An option can carry its own description details and shipping copy; otherwise the product's show.
+  const chosenOption = product.optionDetails?.[String(config.size ?? "")];
+  const details = chosenOption?.details.length ? chosenOption.details : product.details;
+  const shippingNote = chosenOption?.shippingNote || product.shippingNote;
 
   const body = (
     <>
@@ -300,7 +328,7 @@ export function Configurator({ product }: { product: Product }) {
         <Accordion title="Description">
           <p>{product.description}</p>
           <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
-            {product.details.map((d) => (
+            {details.map((d) => (
               <div key={d.label} className="flex gap-2 text-xs">
                 <dt className="font-medium">{d.label}:</dt>
                 <dd className="text-ink-muted">{d.value}</dd>
@@ -308,9 +336,11 @@ export function Configurator({ product }: { product: Product }) {
             ))}
           </dl>
         </Accordion>
-        <Accordion title="Shipping">
-          <p>{product.shippingNote}</p>
-        </Accordion>
+        {shippingNote && (
+          <Accordion title="Shipping">
+            <p>{shippingNote}</p>
+          </Accordion>
+        )}
       </div>
     </>
   );

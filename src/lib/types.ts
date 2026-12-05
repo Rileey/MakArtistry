@@ -10,6 +10,7 @@ type ProductFieldType =
   | "textarea"
   | "upload"
   | "multiSelectImages"
+  | "colourWheel"
   | "imageChoice"
   | "modalFlow";
 
@@ -49,6 +50,8 @@ export interface ProductField {
   required?: boolean;
   visibleWhen?: VisibilityRule[];
   helpText?: string;
+  /** What the page opens on, when the admin has picked a default variant. */
+  defaultValue?: string;
 }
 
 export interface Product {
@@ -71,6 +74,10 @@ export interface Product {
   inventoryManaged?: boolean;
   isAvailable?: boolean;
   availableQuantity?: number;
+  /** Details, shipping and related slugs an option overrides, keyed by the option's value. */
+  optionDetails?: Record<string, { details: { label: string; value: string }[]; shippingNote: string; related: string[] }>;
+  /** Every variant of this product, this one included, in the order the admin arranged them. */
+  variantGroup?: { slug: string; title: string; price: number | null; image?: string; available: boolean }[];
 }
 
 export interface CartCustomization {

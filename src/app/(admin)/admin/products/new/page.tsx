@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loadPickerMedia } from "@/lib/admin/picker-media";
 import { AdminPageHeader } from "@/components/admin/AdminUI";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { requirePermission } from "@/lib/auth/dal";
@@ -24,11 +25,7 @@ export default async function NewProductPage({
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, slug: true },
     }),
-    prisma.mediaAsset.findMany({
-      where: { kind: "IMAGE", folder: "makartistry/products" },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, altText: true, secureUrl: true },
-    }),
+    loadPickerMedia(),
     sourceSlug
       ? prisma.product.findUnique({ where: { slug: sourceSlug }, select: { id: true } })
       : null,

@@ -3,6 +3,7 @@
 # dependencies
 /node_modules
 /.pnp
+/docs
 .pnp.*
 .yarn/*
 !.yarn/patches
@@ -49,3 +50,11 @@ next-env.d.ts
 prisma/*.db
 .claude/
 .cursor/
+
+# database dumps and restore artifacts — they carry customer names, emails and addresses
+*.dump
+*.sql.gz
+
+# editor settings
+.vscode/
+.idea/

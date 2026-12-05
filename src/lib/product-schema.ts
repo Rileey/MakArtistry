@@ -18,7 +18,7 @@ const optionSchema = z.object({
 
 const productFieldSchema = z.object({
   id: z.string().trim().regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/).max(80),
-  type: z.enum(["select", "segmented", "swatches", "quantity", "toggle", "text", "textarea", "upload", "multiSelectImages", "imageChoice", "modalFlow"]),
+  type: z.enum(["select", "segmented", "swatches", "quantity", "toggle", "text", "textarea", "upload", "multiSelectImages", "colourWheel", "imageChoice", "modalFlow"]),
   label: z.string().trim().min(1).max(150),
   placeholder: z.string().trim().max(250).optional(),
   options: z.array(optionSchema).optional(),
@@ -29,6 +29,8 @@ const productFieldSchema = z.object({
   required: z.boolean().optional(),
   visibleWhen: z.array(visibilityRuleSchema).optional(),
   helpText: z.string().trim().max(300).optional(),
+  /** What the page opens on, so a buyer sees a real choice instead of "Select Option". */
+  defaultValue: z.string().trim().max(100).optional(),
 });
 
 const pricingRuleSchema = z.object({
@@ -49,6 +51,8 @@ export function validateProductConfiguration(fieldsInput: unknown, rulesInput: u
     if (field.min !== undefined && field.max !== undefined && field.min > field.max) throw new FormError(`${field.label} has an impossible minimum/maximum.`);
     for (const condition of field.visibleWhen ?? []) if (!knownIds.has(condition.fieldId)) throw new FormError(`${field.label} references an unknown field.`);
     if (field.options && new Set(field.options.map(({ value }) => value)).size !== field.options.length) throw new FormError(`${field.label} contains duplicate option values.`);
+    // A default nothing can be chosen from would leave the page showing a value with no option.
+    if (field.defaultValue !== undefined && !field.options?.some(({ value }) => value === field.defaultValue)) throw new FormError(`${field.label} has a default that is not one of its choices.`);
   }
   for (const rule of pricingRules) for (const condition of rule.when) if (!knownIds.has(condition.fieldId)) throw new FormError(`${rule.label} references an unknown field.`);
 

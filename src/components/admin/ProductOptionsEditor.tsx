@@ -6,8 +6,8 @@ import { useId, useState } from "react";
 import { HexColorInput, HexColorPicker } from "react-colorful";
 import { Check, Copy, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { adminHintClass, adminInputClass, adminLabelClass, adminSecondaryButtonClass } from "@/components/admin/AdminUI";
-import type { PickerMedia } from "@/components/admin/ImagePicker";
-import { CUSTOM_FIELD_TYPES, type ColourRow, type Customise, type CustomRow, type SizeRow, newCustomRow } from "@/lib/product-options";
+import { LibraryFilter, useLibraryFilter, type PickerMedia } from "@/components/admin/ImagePicker";
+import { CUSTOM_FIELD_TYPES, type ColourRow, type Customise, type CustomRow, newCustomRow } from "@/lib/product-options";
 
 // Rows typed into the editor keep a key of their own, so a row keeps its place while its name changes.
 export type Keyed<T> = T & { key: string };
@@ -48,36 +48,6 @@ export function AdminSwitch({ label, checked, onChange }: { label: string; check
     >
       <span aria-hidden="true" className={`absolute left-0 top-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200 motion-reduce:transition-none ${checked ? "translate-x-[22px]" : "translate-x-0.5"}`} />
     </button>
-  );
-}
-
-export function SizesEditor({ rows, onChange }: { rows: Keyed<SizeRow>[]; onChange: (rows: Keyed<SizeRow>[]) => void }) {
-  const update = (key: string, patch: Partial<SizeRow>) => onChange(rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
-  return (
-    <fieldset>
-      <legend className={adminLabelClass}>Available sizes <span className="font-normal text-ink-soft">(optional)</span></legend>
-      <span className={adminHintClass}>Add to the base price for bigger sizes. The shop works out the total for the buyer.</span>
-      {rows.length > 0 && (
-        <div className="mt-3 space-y-2">
-          <div className="grid grid-cols-[1fr_9rem_2.25rem] gap-2 text-xs text-ink-soft" aria-hidden="true">
-            <span>Size</span>
-            <span>Price addition</span>
-          </div>
-          {rows.map((row, index) => (
-            <div key={row.key} className="grid grid-cols-[1fr_9rem_2.25rem] items-center gap-2">
-              <input aria-label={`Size ${index + 1}`} value={row.label} placeholder="Medium (25 × 25 cm)" onChange={(event) => update(row.key, { label: event.target.value })} className={adminInputClass} />
-              <NairaInput label={`Price addition for size ${index + 1}`} value={row.priceDelta} onChange={(priceDelta) => update(row.key, { priceDelta })} />
-              <button type="button" aria-label={`Remove size ${index + 1}`} onClick={() => onChange(rows.filter(({ key }) => key !== row.key))} className={removeButtonClass}>
-                <Trash2 className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-      <button type="button" onClick={() => onChange([...rows, ...keyed([{ label: "" }])])} className={`mt-3 ${adminSecondaryButtonClass}`}>
-        <Plus className="size-4" aria-hidden="true" /> Add size
-      </button>
-    </fieldset>
   );
 }
 
@@ -122,11 +92,12 @@ function ColourSwatchPicker({ label, colour, onChange }: { label: string; colour
   );
 }
 
-function ColourPhotos({ name, chosen, media, onChange }: { name: string; chosen: string[]; media: PickerMedia[]; onChange: (gallery: string[]) => void }) {
+export function PhotoPicker({ name, chosen, media, onChange, max = 8 }: { name: string; chosen: string[]; media: PickerMedia[]; onChange: (gallery: string[]) => void; max?: number }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const altFor = (url: string) => media.find(({ secureUrl }) => secureUrl === url)?.altText ?? "";
-  const toggle = (url: string) => onChange(chosen.includes(url) ? chosen.filter((item) => item !== url) : [...chosen, url].slice(0, 8));
+  const toggle = (url: string) => onChange(chosen.includes(url) ? chosen.filter((item) => item !== url) : [...chosen, url].slice(0, max));
+  const filter = useLibraryFilter(media, "Products", ({ secureUrl }) => chosen.includes(secureUrl));
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
@@ -148,8 +119,10 @@ function ColourPhotos({ name, chosen, media, onChange }: { name: string; chosen:
           {media.length === 0 ? (
             <p className="p-2 text-sm text-ink-soft">Nothing uploaded yet. <Link href="/admin/media" className="text-mauve-deep underline underline-offset-2">Open the media library</Link></p>
           ) : (
+            <>
+            <LibraryFilter libraries={filter.libraries} library={filter.library} onChange={filter.setLibrary} />
             <div role="group" aria-label={`Photos for ${name}`} className="grid max-h-60 grid-cols-4 gap-2 overflow-y-auto p-0.5 sm:grid-cols-6 lg:grid-cols-8">
-              {media.map((asset) => {
+              {media.filter(filter.shows).map((asset) => {
                 const picked = chosen.includes(asset.secureUrl);
                 return (
                   <button key={asset.id} type="button" aria-pressed={picked} title={asset.altText} onClick={() => toggle(asset.secureUrl)} className={`relative aspect-square overflow-hidden rounded-lg bg-canvas-soft transition-shadow ${picked ? "ring-2 ring-mauve" : "ring-1 ring-line hover:ring-line-strong"}`}>
@@ -163,6 +136,7 @@ function ColourPhotos({ name, chosen, media, onChange }: { name: string; chosen:
                 );
               })}
             </div>
+            </>
           )}
         </div>
       )}
@@ -184,10 +158,10 @@ export function ColoursEditor({ rows, onChange, media, kind }: { rows: Keyed<Col
     <div>
       <div className="space-y-3">
         {rows.map((row, index) => (
-          <div key={row.key} className={kind === "product" ? "rounded-lg border border-line p-3.5" : ""}>
+          <div key={row.key} className="rounded-lg border border-line p-3.5">
             <div className="flex flex-wrap items-end gap-2">
               <label className={`min-w-40 flex-1 ${adminLabelClass}`}>
-                <span className={kind === "choice" && index > 0 ? "sr-only" : undefined}>Colour name</span>
+                <span>Colour name</span>
                 <input value={row.label} placeholder={kind === "product" ? "Blush pink" : "Gold"} onChange={(event) => update(row.key, { label: event.target.value })} className={`mt-1.5 ${adminInputClass}`} />
               </label>
               <ColourSwatchPicker label={name(row, index)} colour={row.color} onChange={(color) => update(row.key, { color })} />
@@ -208,13 +182,11 @@ export function ColoursEditor({ rows, onChange, media, kind }: { rows: Keyed<Col
                 </button>
               </div>
             </div>
-            {kind === "product" && (
-              <div className="mt-3">
-                <p className={adminLabelClass}>Photos of this colour <span className="font-normal text-ink-soft">(up to 8)</span></p>
-                <span className={`${adminHintClass} mb-2`}>The shop shows these when a buyer picks {row.label.trim() || "this colour"}. Without any, it shows the main images.</span>
-                <ColourPhotos name={name(row, index)} chosen={row.gallery} media={media} onChange={(gallery) => update(row.key, { gallery })} />
-              </div>
-            )}
+            <div className="mt-3">
+              <p className={adminLabelClass}>Photos of this colour <span className="font-normal text-ink-soft">(up to 8)</span></p>
+              <span className={`${adminHintClass} mb-2`}>The shop shows these when a buyer picks {row.label.trim() || "this colour"}. Without any, it shows the main images.</span>
+              <PhotoPicker name={name(row, index)} chosen={row.gallery} media={media} onChange={(gallery) => update(row.key, { gallery })} />
+            </div>
           </div>
         ))}
       </div>
@@ -229,15 +201,74 @@ export type KeyedCustomise = Omit<Customise, "rows"> & { rows: (CustomRow & { co
 export const keyedCustomise = (customise: Customise): KeyedCustomise => ({ ...customise, rows: customise.rows.map((row) => ({ ...row, colours: keyed(row.options) })) });
 export const plainCustomise = (customise: KeyedCustomise): Customise => ({ ...customise, rows: customise.rows.map((row) => ({ ...row, options: row.colours })) });
 
-export function CustomiseEditor({ value, onChange, media }: { value: KeyedCustomise; onChange: (value: KeyedCustomise) => void; media: PickerMedia[] }) {
-  const update = (id: string, patch: Partial<KeyedCustomise["rows"][number]>) => onChange({ ...value, rows: value.rows.map((row) => (row.id === id ? { ...row, ...patch } : row)) });
+/** One editable buyer field: name, type, description, extra cost, and colours when it is a swatch. */
+export type FieldRow = CustomRow & { colours: Keyed<ColourRow>[] };
+
+/**
+ * The Field name / Field Type / Field Description / Extra Cost rows. The Customize? block and an
+ * option's own "Add field" list are the same editor, so they look and behave identically.
+ */
+export function CustomFieldRows({ rows, onChange, media, requiredLabel = "Buyers must fill this in when they customise", legend = "Field" }: { rows: FieldRow[]; onChange: (rows: FieldRow[]) => void; media: PickerMedia[]; requiredLabel?: string; legend?: string }) {
+  const update = (id: string, patch: Partial<FieldRow>) => onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
   const typeLabel = (type: string) => CUSTOM_FIELD_TYPES.find((item) => item.type === type)?.label ?? type;
+  return (
+    <div className="space-y-4">
+      {rows.map((row, index) => (
+        <fieldset key={row.id} className="rounded-lg border border-line p-3.5">
+          <legend className="sr-only">{legend} {index + 1}</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={adminLabelClass}>
+              Field name
+              <input value={row.label} placeholder="Name on the lid" onChange={(event) => update(row.id, { label: event.target.value })} className={`mt-1.5 ${adminInputClass}`} />
+            </label>
+            <label className={adminLabelClass}>
+              Field type
+              <select value={row.type} onChange={(event) => update(row.id, { type: event.target.value, colours: event.target.value === "swatches" && row.colours.length === 0 ? keyed([{ label: "", color: STARTING_COLOURS[0], gallery: [] }]) : row.colours })} className={`mt-1.5 ${adminInputClass}`}>
+                {CUSTOM_FIELD_TYPES.map(({ type, label }) => <option key={type} value={type}>{label}</option>)}
+                {!CUSTOM_FIELD_TYPES.some(({ type }) => type === row.type) && <option value={row.type}>{typeLabel(row.type)}</option>}
+              </select>
+            </label>
+            <label className={adminLabelClass}>
+              Field description <span className="font-normal text-ink-soft">(optional)</span>
+              <input value={row.description} placeholder={row.type === "text" || row.type === "textarea" ? "e.g. To Adaeze, with love" : "A short note for the buyer"} onChange={(event) => update(row.id, { description: event.target.value })} className={`mt-1.5 ${adminInputClass}`} />
+            </label>
+            <div>
+              <span className={adminLabelClass} aria-hidden="true">Extra cost <span className="font-normal text-ink-soft">(optional)</span></span>
+              <div className="mt-1.5"><NairaInput label={`Extra cost for ${row.label || `field ${index + 1}`}`} value={row.fee} onChange={(fee) => update(row.id, { fee })} /></div>
+            </div>
+          </div>
+          {row.type === "swatches" && (
+            <div className="mt-3">
+              <p className={`${adminLabelClass} mb-1.5`}>Colours to choose from</p>
+              <span className={`${adminHintClass} mb-2`}>Every colour can carry its own photos.</span>
+              <ColoursEditor kind="choice" rows={row.colours} media={media} onChange={(colours) => update(row.id, { colours })} />
+            </div>
+          )}
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-xs text-ink">
+              <input type="checkbox" checked={row.required} onChange={(event) => update(row.id, { required: event.target.checked })} />
+              {requiredLabel}
+            </label>
+            <button type="button" onClick={() => onChange(rows.filter(({ id }) => id !== row.id))} className={`${linkButtonClass} hover:!bg-red-50 hover:!text-red-700`}>
+              <Trash2 className="size-3.5" aria-hidden="true" /> Remove field
+            </button>
+          </div>
+        </fieldset>
+      ))}
+      <button type="button" onClick={() => onChange([...rows, { ...newCustomRow(), colours: [] }])} className={adminSecondaryButtonClass}>
+        <Plus className="size-4" aria-hidden="true" /> Add field
+      </button>
+    </div>
+  );
+}
+
+export function CustomiseEditor({ value, onChange, media, heading = "Customize?", hint }: { value: KeyedCustomise; onChange: (value: KeyedCustomise) => void; media: PickerMedia[]; heading?: string; hint?: string }) {
   return (
     <div>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-[15px] font-semibold text-ink">Customize?</h2>
-          <p className="mt-0.5 text-xs text-ink-soft">{value.on ? "Buyers see a Customize? switch that opens the fields below." : "Off. Buyers can’t personalise this product."}</p>
+          <h3 className="text-[15px] font-semibold text-ink">{heading}</h3>
+          <p className="mt-0.5 text-xs text-ink-soft">{hint ?? (value.on ? "Buyers see a Customize? switch that opens the fields below." : "Off. Buyers can\u2019t personalise this product.")}</p>
         </div>
         <AdminSwitch label="Offer customisation" checked={value.on} onChange={(on) => onChange({ ...value, on, rows: on && value.rows.length === 0 ? [{ ...newCustomRow(), colours: [] }] : value.rows })} />
       </div>
@@ -248,50 +279,7 @@ export function CustomiseEditor({ value, onChange, media }: { value: KeyedCustom
             <div className="mt-1.5"><NairaInput label="Extra cost per item for customising" value={value.fee} onChange={(fee) => onChange({ ...value, fee })} /></div>
             <span className={adminHintClass}>Charged once the buyer fills in a field below.</span>
           </div>
-          {value.rows.map((row, index) => (
-            <fieldset key={row.id} className="rounded-lg border border-line p-3.5">
-              <legend className="sr-only">Customisation field {index + 1}</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className={adminLabelClass}>
-                  Field name
-                  <input value={row.label} placeholder="Name on the lid" onChange={(event) => update(row.id, { label: event.target.value })} className={`mt-1.5 ${adminInputClass}`} />
-                </label>
-                <label className={adminLabelClass}>
-                  Field type
-                  <select value={row.type} onChange={(event) => update(row.id, { type: event.target.value, colours: event.target.value === "swatches" && row.colours.length === 0 ? keyed([{ label: "", color: STARTING_COLOURS[0], gallery: [] }]) : row.colours })} className={`mt-1.5 ${adminInputClass}`}>
-                    {CUSTOM_FIELD_TYPES.map(({ type, label }) => <option key={type} value={type}>{label}</option>)}
-                    {!CUSTOM_FIELD_TYPES.some(({ type }) => type === row.type) && <option value={row.type}>{typeLabel(row.type)}</option>}
-                  </select>
-                </label>
-                <label className={adminLabelClass}>
-                  Field description <span className="font-normal text-ink-soft">(optional)</span>
-                  <input value={row.description} placeholder={row.type === "text" || row.type === "textarea" ? "e.g. To Adaeze, with love" : "A short note for the buyer"} onChange={(event) => update(row.id, { description: event.target.value })} className={`mt-1.5 ${adminInputClass}`} />
-                </label>
-                <div>
-                  <span className={adminLabelClass} aria-hidden="true">Extra cost <span className="font-normal text-ink-soft">(optional)</span></span>
-                  <div className="mt-1.5"><NairaInput label={`Extra cost for ${row.label || `field ${index + 1}`}`} value={row.fee} onChange={(fee) => update(row.id, { fee })} /></div>
-                </div>
-              </div>
-              {row.type === "swatches" && (
-                <div className="mt-3">
-                  <p className={`${adminLabelClass} mb-1.5`}>Colours to choose from</p>
-                  <ColoursEditor kind="choice" rows={row.colours} media={media} onChange={(colours) => update(row.id, { colours })} />
-                </div>
-              )}
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <label className="flex items-center gap-2 text-xs text-ink">
-                  <input type="checkbox" checked={row.required} onChange={(event) => update(row.id, { required: event.target.checked })} />
-                  Buyers must fill this in when they customise
-                </label>
-                <button type="button" onClick={() => onChange({ ...value, rows: value.rows.filter(({ id }) => id !== row.id) })} className={`${linkButtonClass} hover:!bg-red-50 hover:!text-red-700`}>
-                  <Trash2 className="size-3.5" aria-hidden="true" /> Remove field
-                </button>
-              </div>
-            </fieldset>
-          ))}
-          <button type="button" onClick={() => onChange({ ...value, rows: [...value.rows, { ...newCustomRow(), colours: [] }] })} className={adminSecondaryButtonClass}>
-            <Plus className="size-4" aria-hidden="true" /> Add field
-          </button>
+          <CustomFieldRows rows={value.rows} media={media} onChange={(rows) => onChange({ ...value, rows })} legend="Customisation field" />
         </div>
       )}
     </div>

@@ -11,9 +11,12 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:permissions": "tsx --env-file=.env prisma/sync-permissions.ts",
     "db:import:legacy": "tsx prisma/import-legacy.ts",
     "storage:setup": "tsx --env-file=.env prisma/setup-storage.ts",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "storage:copy": "tsx --env-file=.env.migration prisma/copy-storage.ts",
+    "db:rewrite-host": "tsx --env-file=.env.migration prisma/rewrite-storage-host.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -32,6 +35,7 @@
     "react": "19.2.4",
     "react-colorful": "^5.8.1",
     "react-dom": "19.2.4",
+    "server-only": "^0.0.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
