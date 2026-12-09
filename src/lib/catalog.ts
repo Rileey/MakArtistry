@@ -1,4 +1,5 @@
 import type { Product, ProductCardVariant, ShopCategory, ShopTag, ShopTagKind } from "@/lib/types";
+import { isShopAllTab } from "@/lib/category-tabs";
 
 export function mergePublishedCategories(
   databaseCategories: ShopCategory[],
@@ -56,7 +57,7 @@ export function categoryGroups(categories: ShopCategory[], products: Product[]):
     href: `/shop/category/${category.slug}`,
     variant: category.variant,
     products: listed,
-    filters: category.tabs.filter((tab) => tab !== "All").map((tab) => ({ label: tab, products: listed.filter((product) => matchesCategoryTab(product, tab)).map(({ slug }) => slug) })),
+    filters: category.tabs.filter((tab) => !isShopAllTab(tab)).map((tab) => ({ label: tab, products: listed.filter((product) => matchesCategoryTab(product, tab)).map(({ slug }) => slug) })),
   }));
 }
 
@@ -92,7 +93,7 @@ export function searchProducts(products: Product[], query: string, tags: Pick<Sh
 }
 
 export function matchesCategoryTab(product: Product, tab: string) {
-  if (tab === "All") return true;
+  if (isShopAllTab(tab)) return true;
   const subtitle = product.subtitle.toLowerCase();
   const name = tab.toLowerCase();
   return subtitle.includes(name.replace(/s$/, "")) || name.includes(subtitle);

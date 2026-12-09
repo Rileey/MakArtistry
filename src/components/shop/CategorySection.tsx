@@ -9,11 +9,12 @@ import type { ShopGroup } from "@/lib/catalog";
 import { ProductCard } from "./ProductCard";
 import { ListAnalytics } from "@/components/analytics/ListAnalytics";
 import { CategoryTabs } from "@/components/shared/CategoryTabs";
+import { SHOP_ALL } from "@/lib/category-tabs";
 
 // One row on the shop page: a category, an event or a collection.
 export function CategorySection({ group, eagerImage }: { group: ShopGroup; eagerImage?: string }) {
   const { products } = group;
-  const [activeTab, setActiveTab] = useState("All");
+  const [activeTab, setActiveTab] = useState(SHOP_ALL);
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
@@ -34,7 +35,7 @@ export function CategorySection({ group, eagerImage }: { group: ShopGroup; eager
       </h2>
 
       <CategoryTabs
-        categories={["All", ...group.filters.map(({ label }) => label)]}
+        categories={[SHOP_ALL, ...group.filters.map(({ label }) => label)]}
         active={activeTab}
         onChange={setActiveTab}
         ariaLabel={`${group.name} filters`}

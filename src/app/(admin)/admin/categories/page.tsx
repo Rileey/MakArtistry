@@ -7,6 +7,7 @@ import { shopCategories } from "@/lib/data/products";
 import { prisma } from "@/lib/db";
 import { saveCategory } from "./actions";
 import { TagManager } from "./TagManager";
+import { SHOP_ALL } from "@/lib/category-tabs";
 
 const field = `mt-1.5 ${adminInputClass}`;
 
@@ -40,7 +41,7 @@ export default async function CategoriesPage() {
                   <label className={adminLabelClass}>Slug<input name="slug" defaultValue={category.slug} required className={field} /></label>
                   <label className={`${adminLabelClass} sm:col-span-2`}>Description<textarea name="description" rows={2} maxLength={300} defaultValue={category.description || shopCategories.find(({ slug }) => slug === category.slug)?.description} className={field} /></label>
                   <div className="sm:col-span-2">
-                    <CategoryTabsInput labelClassName={adminLabelClass} initialTabs={Array.isArray(category.tabs) ? category.tabs.filter((tab): tab is string => typeof tab === "string") : ["All"]} />
+                    <CategoryTabsInput labelClassName={adminLabelClass} initialTabs={Array.isArray(category.tabs) ? category.tabs.filter((tab): tab is string => typeof tab === "string") : [SHOP_ALL]} />
                   </div>
                   <label className={adminLabelClass}>Card layout
                     <select name="variant" defaultValue={category.variant} className={field}>

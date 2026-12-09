@@ -14,6 +14,7 @@ import { validateProductConfiguration } from "@/lib/product-schema";
 import type { AdminField, AdminRule } from "@/lib/product-options";
 import { asDraft, productDraftSchema } from "@/lib/product-variant-schema";
 import { compileDetails, compileOptions, optionPhotos, type ProductDraft, type VariantOption } from "@/lib/product-variants";
+import { SHOP_ALL } from "@/lib/category-tabs";
 
 const productSchema = z.object({
   id: z.string().cuid().optional().or(z.literal("")),
@@ -143,7 +144,7 @@ async function writeSaveProduct(formData: FormData) {
       const newCategory = z
         .object({ name: z.string().trim().min(2).max(120), slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), variant: z.enum(["editorial", "commerce"]) })
         .parse({ name: parsed.newCategoryName, slug: parsed.newCategorySlug || slugify(parsed.newCategoryName), variant: parsed.newCategoryVariant });
-      const created = await tx.productCategory.create({ data: { name: newCategory.name, slug: newCategory.slug, variant: newCategory.variant, tabs: ["All"], status: "ACTIVE", sortOrder: await tx.productCategory.count() } });
+      const created = await tx.productCategory.create({ data: { name: newCategory.name, slug: newCategory.slug, variant: newCategory.variant, tabs: [SHOP_ALL], status: "ACTIVE", sortOrder: await tx.productCategory.count() } });
       categoryId = created.id;
       await tx.auditLog.create({ data: { actorId: principal.id, action: "category.created", entityType: "ProductCategory", entityId: created.id, afterData: { name: created.name, slug: created.slug, status: created.status }, ...metadata } });
     } else {

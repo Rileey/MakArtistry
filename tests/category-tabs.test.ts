@@ -17,6 +17,12 @@ test("category tabs discard blanks and case-insensitive duplicates", () => {
   ]);
 });
 
+// The tab was briefly renamed, so a category saved in that window folds back instead of
+// arriving as a second tab that does the same thing.
+test("a category saved as Shop All comes back as the one All tab", () => {
+  assert.deepEqual(normalizeCategoryTabs(["Shop All", "Lid Boxes"]), ["All", "Lid Boxes"]);
+});
+
 test("category tabs normalize internal whitespace", () => {
   assert.deepEqual(normalizeCategoryTabs(["Acrylic   Boxes"]), ["All", "Acrylic Boxes"]);
 });

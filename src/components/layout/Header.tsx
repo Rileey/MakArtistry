@@ -456,7 +456,7 @@ export function Header({ showAdminLink = false, shopMenu = DEFAULT_SHOP_MENU }: 
                         {group.label}
                         <ChevronDown className="size-5 transition-transform group-open:rotate-180" strokeWidth={1.5} />
                       </summary>
-                      <div className="mt-2 flex flex-col gap-3 pl-4 text-sm capitalize">
+                      <div className="mt-2 flex flex-col gap-5 pl-4 text-sm capitalize">
                         {group.columns?.filter(({ links }) => links.length > 0).map((column) => (
                           <div key={column.eyebrow}>
                             {group.label === "SHOP" && (
