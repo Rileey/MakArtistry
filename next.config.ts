@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
       ? [{ protocol: storageUrl.protocol === "http:" ? "http" : "https", hostname: storageUrl.hostname, port: storageUrl.port, pathname: "/storage/v1/object/public/**" }]
       : [],
   },
+  // A cart saved in a browser keeps the photo URL it was added with. Moving the shop to another
+  // Supabase project leaves those pointing at the old one, which next/image then refuses because
+  // the host is no longer allowed above. The client repairs them against this.
+  env: { NEXT_PUBLIC_MEDIA_HOST: storageUrl?.host ?? "" },
   turbopack: {
     root: __dirname,
   },

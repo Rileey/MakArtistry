@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { CartItem } from "@/lib/types";
+import { cartImageSrc } from "@/lib/cart-image";
 
 interface CartState {
   items: CartItem[];
@@ -37,8 +38,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     // post-mount; reading it during render would mismatch the server HTML.
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
+      // A cart saved before the shop moved storage still names the old project in its photo
+      // URLs. Repairing them here means the fix is written back once, so an order placed from
+      // an old cart records a URL that still resolves.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setItems(JSON.parse(raw));
+      if (raw) setItems((JSON.parse(raw) as CartItem[]).map((item) => ({ ...item, image: cartImageSrc(item.image) ?? "" })));
     } catch {
       // ignore corrupted cart
     }
