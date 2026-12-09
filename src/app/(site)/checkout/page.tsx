@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
 import { formatNaira } from "@/lib/data/products";
 import { useCheckoutAnalytics } from "@/lib/analytics/use-checkout";
+import { cartImageSrc } from "@/lib/cart-image";
 
 const SHIPPING_FLAT = 2500;
 
@@ -114,7 +115,7 @@ export default function CheckoutPage() {
           href="/shop"
           className="mt-8 inline-block bg-mauve px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-mauve-hover"
         >
-          GO TO SHOP PAGE
+          Shop All
         </Link>
       </div>
     );
@@ -185,7 +186,7 @@ export default function CheckoutPage() {
             {items.map((item) => (
               <li key={item.id} className="flex gap-3 py-4">
                 <div className="relative h-14 w-14 shrink-0 overflow-hidden bg-canvas-soft">
-                  <Image src={item.image} alt="" fill sizes="56px" className="object-cover" />
+                  {cartImageSrc(item.image) && <Image src={cartImageSrc(item.image)!} alt="" fill sizes="56px" className="object-cover" />}
                 </div>
                 <div className="flex-1 text-sm">
                   <p className="font-medium">{item.title}</p>

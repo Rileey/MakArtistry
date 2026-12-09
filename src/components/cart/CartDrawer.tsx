@@ -10,6 +10,7 @@ import { track } from "@/lib/analytics/track";
 import { cartItems } from "@/lib/analytics/cart";
 import { formatNaira } from "@/lib/data/products";
 import { HEX_COLOUR } from "@/lib/colours";
+import { cartImageSrc } from "@/lib/cart-image";
 
 // A chosen colour is a hex code, which says nothing as words. It is taken out of the text and shown
 // as the colour itself, which is the only honest way to print one.
@@ -90,7 +91,7 @@ export function CartDrawer() {
                   onClick={close}
                   className="bg-mauve px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-mauve-hover"
                 >
-                  GO TO SHOP PAGE
+                  Shop All
                 </Link>
               </div>
             ) : (
@@ -105,7 +106,7 @@ export function CartDrawer() {
                         className="flex gap-4 py-5"
                       >
                         <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-canvas-soft">
-                          <Image src={item.image} alt="" fill className="object-cover" sizes="80px" />
+                          {cartImageSrc(item.image) && <Image src={cartImageSrc(item.image)!} alt="" fill className="object-cover" sizes="80px" />}
                         </div>
                         <div className="flex min-w-0 flex-1 flex-col">
                           <div className="flex items-start justify-between gap-2">

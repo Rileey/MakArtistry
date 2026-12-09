@@ -55,7 +55,7 @@ function shopGroup(menu: ShopMenu): NavGroup {
     ],
     actions: [
       { label: "CUSTOM ORDER", href: "/custom-order", icon: "custom" },
-      { label: "GO TO SHOP PAGE", href: "/shop", icon: "shop" },
+      { label: "SHOP ALL", href: "/shop", icon: "shop" },
     ],
   };
 }
