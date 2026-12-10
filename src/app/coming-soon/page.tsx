@@ -24,7 +24,7 @@ export default async function ComingSoonPage() {
   const details = await getSiteDetails();
 
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-6 py-16 text-[#fff8f0]">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-5 py-16 text-[#fff8f0] sm:px-6">
       <Image
         src="/images/sec1a.png"
         alt=""
@@ -36,16 +36,23 @@ export default async function ComingSoonPage() {
       <div aria-hidden className="absolute inset-0 bg-[#222121]/60" />
 
       <div className="relative flex w-full max-w-3xl flex-col items-center text-center">
-        <div className="flex items-center justify-center gap-5 sm:gap-7">
-          <LogoMark className="h-14 w-auto shrink-0 sm:h-20" />
-          <h1 className="font-display text-left text-3xl leading-[1.1] font-bold tracking-tight uppercase sm:text-5xl">
-            This website is
-            <br />
-            under construction
+        <div className="flex items-center justify-center gap-4 sm:gap-7">
+          <LogoMark className="h-[clamp(3.75rem,18vw,6rem)] w-auto shrink-0" />
+          {/* The line breaks are set by hand at each width rather than left to wrap: beside the
+              mark a phone has barely 200px to play with, and the natural wrap strands "is" and
+              "under" on lines of their own. Three short lines on a phone, two wider ones above it. */}
+          <h1 className="font-display min-w-0 text-left text-[clamp(1.1rem,6.4vw,1.75rem)] leading-[1.12] font-bold tracking-tight uppercase sm:text-4xl md:text-5xl">
+            This website{" "}
+            <br className="sm:hidden" />
+            is{" "}
+            <br className="hidden sm:block" />
+            under{" "}
+            <br className="sm:hidden" />
+            construction
           </h1>
         </div>
 
-        <hr className="my-10 w-full border-t border-[#fff8f0]/70" />
+        <hr className="my-8 w-full border-t border-[#fff8f0]/70 sm:my-10" />
 
         <div className="flex w-full flex-col gap-4 sm:flex-row sm:gap-6">
           <a
